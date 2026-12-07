@@ -44,6 +44,7 @@ export class PanPulseAnchorController extends BaseScriptComponent {
   private hitTestStarted: boolean = false
   private lastWorldHitPos: vec3 | null = null
   private anchorCount: number = 0
+  private handListenersWired: boolean = false
   private onAnchorMovedCallback: (() => void) | null = null
 
   onAwake(): void {
@@ -70,13 +71,13 @@ export class PanPulseAnchorController extends BaseScriptComponent {
     this.cameraObj = cameraObj
     this.onAnchorMovedCallback = onMoved
 
-    // Create a broad horizontal anchor hit-plane at counter height so users can
-    // pinch/tap a horizontal surface in Interactive Preview and LEAF to reposition.
+    // Create a broad horizontal anchor hit-plane under/behind the burners (z_local [-64, +12])
+    // so empty-counter pinches reposition StovetopRoot without obstructing front-edge DemoPillRoot.
     this.anchorPlaneObj = global.scene.createSceneObject("HorizontalSurfaceAnchorPlane")
-    this.anchorPlaneObj.getTransform().setWorldPosition(new vec3(0, -26.5, -95))
+    this.anchorPlaneObj.getTransform().setWorldPosition(new vec3(0, -26.5, -121))
 
     const rmv = this.anchorPlaneObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    rmv.mesh = buildQuadXZMesh(220, 180)
+    rmv.mesh = buildQuadXZMesh(220, 76)
     rmv.clearMaterials()
     // Nearly invisible subtle grid reference plane so it never clutters additive view
     rmv.addMaterial(cloneMaterial(baseUnlitMat, new vec4(0.15, 0.55, 0.85, 0.04)))
@@ -84,7 +85,7 @@ export class PanPulseAnchorController extends BaseScriptComponent {
 
     const collider = this.anchorPlaneObj.createComponent("Physics.ColliderComponent") as ColliderComponent
     const box = Shape.createBoxShape()
-    box.size = new vec3(220, 2, 180)
+    box.size = new vec3(220, 2, 76)
     collider.shape = box
 
     const interactable = this.anchorPlaneObj.createComponent(Interactable.getTypeName()) as Interactable
@@ -103,6 +104,32 @@ export class PanPulseAnchorController extends BaseScriptComponent {
 
     if (this.useWorldQueryOnDevice) {
       this.tryInitWorldQuery()
+    }
+    this.wireWorldQueryHandFallback()
+  }
+
+  private wireWorldQueryHandFallback(): void {
+    if (this.handListenersWired) {
+      return
+    }
+    this.handListenersWired = true
+    try {
+      const handInteractors = InteractionManager.getInstance().getInteractorsByType(
+        InteractorInputType.BothHands
+      )
+      for (const interactor of handInteractors) {
+        if (interactor && interactor.onTriggerEnd) {
+          interactor.onTriggerEnd.add((target) => {
+            // If user pinches empty room/countertop outside HorizontalSurfaceAnchorPlane
+            // while WorldQueryModule reticle has a horizontal lock, reposition stove there.
+            if (!target && this.hitTestStarted && this.lastWorldHitPos) {
+              this.anchorToPosition(this.lastWorldHitPos)
+            }
+          })
+        }
+      }
+    } catch (_err) {
+      // Safe fallback if InteractionManager isn't ready in isolated test harnesses
     }
   }
 
@@ -241,17 +268,22 @@ export class PanPulseAnchorController extends BaseScriptComponent {
       return
     }
     this.stoveRoot.getTransform().setWorldPosition(worldPos)
+    let stoveRot = this.stoveRoot.getTransform().getWorldRotation()
     if (this.cameraObj && !isNull(this.cameraObj)) {
       const camPos = this.cameraObj.getTransform().getWorldPosition()
       const flatDir = new vec3(camPos.x - worldPos.x, 0, camPos.z - worldPos.z)
       if (flatDir.length > 5) {
         // Orient stove so its +Z (front edge) faces toward the user
         const yaw = Math.atan2(flatDir.x, flatDir.z)
-        this.stoveRoot.getTransform().setWorldRotation(quat.fromEulerAngles(0, yaw, 0))
+        stoveRot = quat.fromEulerAngles(0, yaw, 0)
+        this.stoveRoot.getTransform().setWorldRotation(stoveRot)
       }
     }
     if (this.anchorPlaneObj && !isNull(this.anchorPlaneObj)) {
-      this.anchorPlaneObj.getTransform().setWorldPosition(new vec3(worldPos.x, worldPos.y - 0.5, worldPos.z))
+      const backDir = stoveRot.multiplyVec3(new vec3(0, 0, -1))
+      const planePos = worldPos.add(backDir.uniformScale(26)).add(new vec3(0, -0.5, 0))
+      this.anchorPlaneObj.getTransform().setWorldPosition(planePos)
+      this.anchorPlaneObj.getTransform().setWorldRotation(stoveRot)
     }
     this.anchorCount += 1
     if (this.onAnchorMovedCallback) {

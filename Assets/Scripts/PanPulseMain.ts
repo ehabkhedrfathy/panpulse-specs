@@ -89,9 +89,11 @@ export class PanPulseMain extends BaseScriptComponent {
 
   private gazeTimerSec: number = 0
   private gazeWasLocked: boolean = false
+  private gazeHitLastCast: boolean = false
   private panACompactSmooth: number = 0
   private panBCompactSmooth: number = 0
   private lastStepIndex: number = -1
+  private lastIsPaused: boolean = false
   private animTime: number = 0
   private started: boolean = false
 
@@ -197,6 +199,7 @@ export class PanPulseMain extends BaseScriptComponent {
 
     this.demoPillUI.onJumpToFlip.add(() => {
       this.state.jumpToFlip()
+      this.demoPillUI.setPaused(false)
       this.audioController.playClick()
       this.pushSnapshot(0)
       print("PanPulse2: Jump to Flip triggered (<10s pre-flip window)")
@@ -252,12 +255,12 @@ export class PanPulseMain extends BaseScriptComponent {
     const origin = camT.getWorldPosition()
     const end = origin.add(camT.back.uniformScale(220))
 
-    let hitPanA = false
+    // Probe.rayCast resolves asynchronously after Update (before LateUpdate),
+    // so we consume the previous cast result here and schedule the next cast.
+    const hitPanA = this.gazeHitLastCast
     const targetObj = this.handles.panAConfirmObj
     this.probe.rayCast(origin, end, (hit) => {
-      if (hit && hit.collider && hit.collider.getSceneObject() === targetObj) {
-        hitPanA = true
-      }
+      this.gazeHitLastCast = !!(hit && hit.collider && hit.collider.getSceneObject() === targetObj)
     })
 
     if (hitPanA) {
@@ -273,6 +276,7 @@ export class PanPulseMain extends BaseScriptComponent {
       if (this.gazeTimerSec >= this.gazeDwellSeconds) {
         this.gazeTimerSec = 0
         this.gazeWasLocked = false
+        this.gazeHitLastCast = false
         this.state.confirmActiveTarget()
         this.audioController.playStepComplete()
         print("PanPulse2: Gaze-dwell 1.5s confirmed active target")
@@ -316,8 +320,9 @@ export class PanPulseMain extends BaseScriptComponent {
     this.chipsUI.updateFromSnapshot(snap, camPos)
     this.chipsUI.setProximityCompaction(this.panACompactSmooth, this.panBCompactSmooth)
 
-    if (snap.stepIndex !== this.lastStepIndex) {
+    if (snap.stepIndex !== this.lastStepIndex || snap.isPaused !== this.lastIsPaused) {
       this.lastStepIndex = snap.stepIndex
+      this.lastIsPaused = snap.isPaused
       this.demoPillUI.setStepLabel(snap.stepTitle)
       this.demoPillUI.setSpeedMultiplier(snap.speedMultiplier)
       this.demoPillUI.setPaused(snap.isPaused)
@@ -372,9 +377,9 @@ export class PanPulseMain extends BaseScriptComponent {
     )
     const isOverdueFlip = snap.stepId === "FLIP_BASTE" && !snap.flipConfirmed && snap.urgentBurner === "panA"
     this.audioController.updateBurnTick(
-      urgentPos,
+      snap.isPaused ? null : urgentPos,
       snap.urgentSecondsRemaining,
-      lookingAway,
+      lookingAway && !snap.isPaused,
       dt,
       isOverdueFlip
     )
@@ -416,6 +421,10 @@ export class PanPulseMain extends BaseScriptComponent {
 
   public getPanAChipOpacity(): number {
     return this.chipsUI.getPanAChipOpacity()
+  }
+
+  public getGazeFillParams(): vec4 {
+    return this.handles ? (this.handles.gazeFillMat.mainPass.uFlowParams as vec4) : vec4.zero()
   }
 
   private setColliderDebugAll(obj: SceneObject, enable: boolean): void {

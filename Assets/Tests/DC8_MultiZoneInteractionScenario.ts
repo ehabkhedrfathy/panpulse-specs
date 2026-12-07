@@ -33,10 +33,19 @@ export class DC8_MultiZoneInteractionScenario extends Scenario {
 
     await interactor.tapControl("PauseResumeButton")
     expect(state.getIsPaused()).toBe(false)
+    expect(pillUI.getPauseLabelText()).toBe("Pause")
 
     // 2. Multi-zone taps in SEAR_SYNC (Pan B + Prep Circles) without moving stove
     await interactor.tapControl("NextStepButton")
     expect(main.getSnapshot().stepId).toBe("SEAR_SYNC")
+
+    // Regression: pausing in SEAR_SYNC then tapping JumpToFlip must unpause & restore "Pause" label
+    await interactor.tapControl("PauseResumeButton")
+    expect(state.getIsPaused()).toBe(true)
+    expect(pillUI.getPauseLabelText()).toBe("Resume")
+    await interactor.tapControl("JumpToFlipButton")
+    expect(state.getIsPaused()).toBe(false)
+    expect(pillUI.getPauseLabelText()).toBe("Pause")
 
     const anchorCountBefore = anchorCtrl.getAnchorCount()
     await interactor.tapControl("PanBConfirmTarget")
@@ -66,9 +75,34 @@ export class DC8_MultiZoneInteractionScenario extends Scenario {
     expect(snapOverdue.panAThermal.burnRisk).toBeCloseTo(0.9, 1)
     expect(snapOverdue.urgentSecondsRemaining).toBeCloseTo(1.0, 1)
 
-    // Confirm flip via PanAConfirmTarget -> clears urgency
-    await interactor.tapControl("PanAConfirmTarget")
-    expect(main.getSnapshot().flipConfirmed).toBe(true)
+    // Confirm flip via 1.5s gaze-dwell over PanAConfirmTarget -> advances radial fill & clears urgency
+    const cam = findSceneObjectByName("Camera Object")!
+    const camT = cam.getTransform()
+    const origPos = camT.getWorldPosition()
+    const origRot = camT.getWorldRotation()
+    const deviceTracking = cam.getComponent("Component.DeviceTracking") as DeviceTracking | null
+    const wasTrackingEnabled = deviceTracking ? deviceTracking.enabled : false
+    try {
+      if (deviceTracking) {
+        deviceTracking.enabled = false
+      }
+      const panAConfirm = findSceneObjectByName("PanAConfirmTarget")!
+      const targetPos = panAConfirm.getTransform().getWorldPosition()
+      camT.setWorldPosition(targetPos.add(new vec3(0, 35, 75)))
+      const dir = targetPos.sub(camT.getWorldPosition()).normalize()
+      camT.setWorldRotation(quat.lookAt(dir.uniformScale(-1), vec3.up()))
+      await sleep(750)
+      expect(main.getGazeFillParams().y).toBeGreaterThan(0.25)
+      await sleep(1050)
+      expect(main.getSnapshot().flipConfirmed).toBe(true)
+      expect(main.isFlipArrowVisible()).toBe(false)
+    } finally {
+      camT.setWorldPosition(origPos)
+      camT.setWorldRotation(origRot)
+      if (deviceTracking) {
+        deviceTracking.enabled = wasTrackingEnabled
+      }
+    }
 
     // 4. Zone C tap in REST_ZONE_C without moving stove
     await interactor.tapControl("NextStepButton")

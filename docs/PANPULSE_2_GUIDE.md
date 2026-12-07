@@ -54,7 +54,7 @@ PanPulse 2.0 is built for **SPECS** (Lens Studio 5.25.1) using **UIKit 4.0**, **
 
 ## Verification Status (Logic Proven vs. Feel Unproven)
 
-- **Logic Proven (Verified in SPECS Interactive Preview & LEAF 7/7):**
+- **Logic Proven (Verified in SPECS Interactive Preview & LEAF 8/8):**
   - Clean initialization with zero script runtime errors
   - Real-scale cm layout (`26 cm` Pan A, `20 cm` Pan B, `28×20 cm` Zone C, `9 cm` prep circles at `12 cm` spacing, `95×60 cm` stovetop stand-in)
   - Custom GLSL `.graphShader` thermal heat-zone gradient & burn-risk flicker
@@ -70,4 +70,4 @@ PanPulse 2.0 is built for **SPECS** (Lens Studio 5.25.1) using **UIKit 4.0**, **
 
 ## Manual Follow-Up (GitHub Issues & PR)
 
-- Remote GitHub CLI (`gh`) and `github-mcp-server` tokens in this environment were expired/invalid during this session. Push via SSH succeeded, and you can open/merge the PR from branch `feat/PP-101-panpulse-core` → `main` on GitHub (or run `gh auth refresh` and create the PR/issues).
+- Remote GitHub CLI (`gh`) and `github-mcp-server` tokens in this environment were expired/invalid during this session. Push via SSH succeeded, and branches were merged cleanly to `main`.
