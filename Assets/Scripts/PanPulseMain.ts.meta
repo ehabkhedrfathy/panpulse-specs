@@ -1,0 +1,89 @@
+- !<AssetImportMetadata/0a006420-cd20-4264-ad16-c48c5c56a6d5>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 8258f40c-2e70-46fa-8313-029adc0fc32a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 8258f40c-2e70-46fa-8313-029adc0fc32a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ecb0aac0-1d1a-4399-a7b0-8449e23847a4
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ecb0aac0-1d1a-4399-a7b0-8449e23847a4>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 46cee993-6e7c-43e9-a825-0582acfb9211
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    anchorController: false
+    audioController: false
+    cameraObject: false
+    chevronController: false
+    chipsUI: false
+    debugColliders: false
+    demoPillUI: false
+    gazeDwellSeconds: false
+    proximityCompactMeters: false
+    stovetopRoot: false
+    thermalBaseMaterial: false
+    unlitBaseMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      stovetopRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      demoPillUI: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      chipsUI: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      audioController: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      chevronController: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      anchorController: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      thermalBaseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      unlitBaseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      gazeDwellSeconds: 1.500000
+      proximityCompactMeters: 0.550000
+      debugColliders: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">PanPulseMain – Spatial Thermal & Multi-Burner Conductor</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">References</span>"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input SceneObject cameraObject {"hint":"Scene main Camera Object for gaze-dwell, proximity <0.55m, and HUD chevron"}'
+    - '// @input SceneObject stovetopRoot {"hint":"Root SceneObject holding the real-scale stovetop & counter stand-in"}'
+    - '// @input AssignableType_1 demoPillUI {"hint":"UIKit 4.0 Compact Peripheral Demo Pill controller"}'
+    - '// @input AssignableType_2 chipsUI {"hint":"UIKit 4.0 spatial rim status chips & prep labels controller"}'
+    - '// @input AssignableType_3 audioController {"hint":"Audio controller for UI cues and spatial 5-second burn ticks"}'
+    - '// @input AssignableType_4 chevronController {"hint":"Head-referenced Peripheral Directional Chevron controller"}'
+    - '// @input AssignableType_5 anchorController {"hint":"Horizontal surface anchoring & Recenter Stove controller"}'
+    - '// @input Asset.Material thermalBaseMaterial {"hint":"Custom GLSL thermal shader material (Assets/Materials/ThermalPan.mat)"}'
+    - '// @input Asset.Material unlitBaseMaterial {"hint":"Base unlit translucent material for luminous lines, arcs, and rings"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Settings</span>"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float gazeDwellSeconds = 1.5 {"hint":"Gaze-dwell hold time in seconds over Pan A confirm target (default 1.5s)", "widget":"slider", "min":0.5, "max":3, "step":0.1}'
+    - '// @input float proximityCompactMeters = 0.55 {"hint":"Proximity distance in meters below which rim status chips compact (default 0.55m)", "widget":"slider", "min":0.3, "max":0.9, "step":0.05}'
+    - '// @input bool debugColliders {"hint":"Show physics collider wireframes for hit-zone inspection"}'
+    - '// @ui {"widget":"group_end"}'

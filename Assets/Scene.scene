@@ -5,6 +5,11 @@
     - !<own> 00000000-0000-0065-0000-000000000064
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
+    - !<own> b53dda6e-2ae9-4ea1-8b45-9ed73466e512
+    - !<own> b5e7a362-0867-46d5-bd22-0f69ad684fa6
+    - !<own> 5e12b907-dad9-4401-a6cd-9cabe205f59d
+    - !<own> f13d9278-268b-41f6-bfeb-a69175659fc3
+    - !<own> 06dd6c7f-9317-43b8-80a7-ba2121a0a4b3
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -34,6 +39,7 @@
   Components:
     - !<own> 00000000-0000-0065-0000-000000000065
     - !<own> e5553c8a-0b7e-4ef4-92d9-3e1318fb82c1
+    - !<own> ed41e4e1-af13-4d62-8cb1-b04180986c55
 - !<Camera/00000000-0000-0065-0000-000000000065>
   PrefabRemaps:
     []
@@ -237,6 +243,21 @@
     []
   Components:
     []
+- !<SceneObject/06dd6c7f-9317-43b8-80a7-ba2121a0a4b3>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1655fb80-ad9f-489d-b418-05be2bd646ae
 - !<ScriptComponent/0847d2bb-a13f-4c4a-a404-169f67308f6f>
   PrefabRemaps:
     []
@@ -433,6 +454,22 @@
     - !<own> a6af4948-9adc-4052-ae22-db902dd2764e
   Components:
     []
+- !<ScriptComponent/1655fb80-ad9f-489d-b418-05be2bd646ae>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/181c239f-175e-4912-94fc-d37a2599b2d6>
   PrefabRemaps:
     []
@@ -483,6 +520,21 @@
     []
   Components:
     - !<own> e1031f7e-3474-489f-a529-282f7192f812
+- !<SceneObject/20f0ab21-5eb7-448d-b848-bade2b7bee46>
+  PrefabRemaps:
+    []
+  Name: DemoPillRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -32.000000, y: 6.000000, z: 12.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b1ab3081-3e4c-46c7-b209-6973d90cf935
 - !<SceneObject/23018601-1041-4785-a20e-9ad5ab722f95>
   PrefabRemaps:
     []
@@ -645,6 +697,21 @@
     - !<own> a7da4af4-3d84-4acd-a31e-920a56b4c5c8
   Components:
     []
+- !<SceneObject/329f74b9-0cd8-4e9d-87f9-b3cb798d38b5>
+  PrefabRemaps:
+    []
+  Name: AnchorController
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 424d3f18-183f-4c4e-8198-9b081c1f4a8d
 - !<RenderMeshVisual/335c5f8b-2917-49e8-8af5-220696e9bc09>
   PrefabRemaps:
     []
@@ -761,6 +828,21 @@
     - !<own> 54130007-65c1-48d3-b9df-0866d8112e01
   Components:
     []
+- !<SceneObject/3d09d452-d383-4429-86a8-4994f2d535a3>
+  PrefabRemaps:
+    []
+  Name: ChipsRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4bf29809-844a-4351-b625-3ba5a5b758bd
 - !<SceneObject/3de2c7ea-1525-465a-9056-68565a4014a7>
   PrefabRemaps:
     []
@@ -806,6 +888,26 @@
     []
   Components:
     - !<own> 1f969daa-5809-4500-b314-98d91ccba131
+- !<ScriptComponent/424d3f18-183f-4c4e-8198-9b081c1f4a8d>
+  PrefabRemaps:
+    []
+  Name: PanPulseAnchorController
+  Enabled: true
+  ScriptAsset: !<reference> 4bea33f4-1bde-4557-a61e-5996b2f09f15
+  ScriptInputsDefault:
+    recenterDistanceCm: true
+    recenterDropCm: true
+    useWorldQueryOnDevice: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      recenterDistanceCm: !<float> 82.000000
+      recenterDropCm: !<float> -42.000000
+      useWorldQueryOnDevice: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/44097eaf-01da-45fb-8973-3bd8172618de>
   PrefabRemaps:
     []
@@ -851,6 +953,44 @@
     - !<own> 8fe2a532-9bf3-4cde-b598-04ce5470718d
   Components:
     []
+- !<ScriptComponent/4747a088-1c1f-4a6a-bb28-90d19629d3e7>
+  PrefabRemaps:
+    []
+  Name: PanPulseChevronController
+  Enabled: true
+  ScriptAsset: !<reference> 0833fc4b-a6c1-4edd-81af-bf302ef80eef
+  ScriptInputsDefault:
+    lookAwayThresholdDeg: true
+    hudEdgeRadiusCm: true
+    hudDepthCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      lookAwayThresholdDeg: !<float> 14.000000
+      hudEdgeRadiusCm: !<float> 15.000000
+      hudDepthCm: !<float> 80.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/4bf29809-844a-4351-b625-3ba5a5b758bd>
+  PrefabRemaps:
+    []
+  Name: PanPulseChipsUI
+  Enabled: true
+  ScriptAsset: !<reference> 3c02175e-e752-4d1e-839c-e32ee4dba70e
+  ScriptInputsDefault:
+    chipBackingColor: true
+    chipTextColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      chipBackingColor: !<Vec4> {x: 0.050000, y: 0.070000, z: 0.110000, w: 0.860000}
+      chipTextColor: !<Vec4> {x: 0.950000, y: 0.980000, z: 1.000000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/4c195c04-c397-454e-bd08-3485f37d84fe>
   PrefabRemaps:
     []
@@ -926,6 +1066,21 @@
     - !<own> bf2095b6-c6f8-48c8-b840-e0a6cec0dc99
   Components:
     []
+- !<SceneObject/5e12b907-dad9-4401-a6cd-9cabe205f59d>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fb05870c-afee-41f8-959a-f58a2377eb40
 - !<ScriptComponent/5f153ad7-2baa-4fd9-a298-0dcfad86da3b>
   PrefabRemaps:
     []
@@ -1270,6 +1425,21 @@
     []
   Components:
     - !<own> 335c5f8b-2917-49e8-8af5-220696e9bc09
+- !<SceneObject/821ee2fe-38ae-41e9-ae92-f75dcdca3446>
+  PrefabRemaps:
+    []
+  Name: AudioController
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f9c97f9e-5ba5-45d1-bf7f-513d93670cf5
 - !<SceneObject/82a4b4e8-283b-441c-8b94-9fdc50c958f2>
   PrefabRemaps:
     []
@@ -1285,6 +1455,22 @@
     []
   Components:
     - !<own> 62967490-d66e-4479-8829-e5c9da5b5b57
+- !<ScriptComponent/832b707f-7f25-4008-a18c-79233b8a0270>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8363e9a6-cd83-4889-abd4-6521e394f244>
   PrefabRemaps:
     []
@@ -1663,6 +1849,39 @@
     - !<own> f6687ab7-52ac-408d-a892-8a9559125450
   Components:
     []
+- !<SceneObject/b08de913-b687-4756-a2a9-cf9cc739baf3>
+  PrefabRemaps:
+    []
+  Name: ChevronController
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4747a088-1c1f-4a6a-bb28-90d19629d3e7
+- !<ScriptComponent/b1ab3081-3e4c-46c7-b209-6973d90cf935>
+  PrefabRemaps:
+    []
+  Name: PanPulseDemoPillUI
+  Enabled: true
+  ScriptAsset: !<reference> 8c2092ea-4f97-441a-b46f-5e0a077e16b2
+  ScriptInputsDefault:
+    backingColor: true
+    borderColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      backingColor: !<Vec4> {x: 0.060000, y: 0.080000, z: 0.120000, w: 0.880000}
+      borderColor: !<Vec4> {x: 0.220000, y: 0.720000, z: 0.960000, w: 0.750000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/b22d97e6-4c06-4135-af29-d26adb2b9d86>
   PrefabRemaps:
     []
@@ -1708,6 +1927,24 @@
     - !<own> 23018601-1041-4785-a20e-9ad5ab722f95
   Components:
     []
+- !<SceneObject/b53dda6e-2ae9-4ea1-8b45-9ed73466e512>
+  PrefabRemaps:
+    []
+  Name: PanPulseRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3d09d452-d383-4429-86a8-4994f2d535a3
+    - !<own> 821ee2fe-38ae-41e9-ae92-f75dcdca3446
+    - !<own> b08de913-b687-4756-a2a9-cf9cc739baf3
+    - !<own> 329f74b9-0cd8-4e9d-87f9-b3cb798d38b5
+  Components:
+    - !<own> b94789e7-ff8f-436e-9f86-9fb609318018
 - !<SceneObject/b54dc8b5-dbcf-4fcc-a310-fb436127cc60>
   PrefabRemaps:
     []
@@ -1721,6 +1958,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed
+  Components:
+    []
+- !<SceneObject/b5e7a362-0867-46d5-bd22-0f69ad684fa6>
+  PrefabRemaps:
+    []
+  Name: StovetopRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -34.000000, z: -84.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 20f0ab21-5eb7-448d-b848-bade2b7bee46
   Components:
     []
 - !<SceneObject/b786dabc-29e4-4cfa-8a84-f39604ffcbdd>
@@ -1768,6 +2020,35 @@
     - !<own> 11ac73c9-b802-4eb6-abf5-f73054ca7e20
   Components:
     []
+- !<ScriptComponent/b94789e7-ff8f-436e-9f86-9fb609318018>
+  PrefabRemaps:
+    []
+  Name: PanPulseMain
+  Enabled: true
+  ScriptAsset: !<reference> 8258f40c-2e70-46fa-8313-029adc0fc32a
+  ScriptInputsDefault:
+    gazeDwellSeconds: true
+    proximityCompactMeters: true
+    debugColliders: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      stovetopRoot: !<reference.SceneObject> b5e7a362-0867-46d5-bd22-0f69ad684fa6
+      demoPillUI: !<MappingBased.AssignableType_1> b1ab3081-3e4c-46c7-b209-6973d90cf935
+      chipsUI: !<MappingBased.AssignableType_2> 4bf29809-844a-4351-b625-3ba5a5b758bd
+      audioController: !<MappingBased.AssignableType_3> f9c97f9e-5ba5-45d1-bf7f-513d93670cf5
+      chevronController: !<MappingBased.AssignableType_4> 4747a088-1c1f-4a6a-bb28-90d19629d3e7
+      anchorController: !<MappingBased.AssignableType_5> 424d3f18-183f-4c4e-8198-9b081c1f4a8d
+      thermalBaseMaterial: !<reference.Material> 0b1e1e5b-8665-406e-99eb-94a0957e819e
+      unlitBaseMaterial: !<reference.Material> eae2605c-9645-418e-9b9b-ddd0c7e83de9
+      gazeDwellSeconds: 1.500000
+      proximityCompactMeters: 0.550000
+      debugColliders: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/bb75b5ea-8baf-4d8d-bcf8-49bd79873881>
   PrefabRemaps:
     []
@@ -2254,6 +2535,11 @@
     Fingers_length: 0.000000
     Thumb_inflate: 0.000000
     Thumb_length: 0.000000
+- !<AudioListenerComponent/ed41e4e1-af13-4d62-8cb1-b04180986c55>
+  PrefabRemaps:
+    []
+  Name: Audio Listener
+  Enabled: true
 - !<SceneObject/f0394c5d-4c44-4c65-a77c-e1c7e05ca905>
   PrefabRemaps:
     []
@@ -2269,6 +2555,21 @@
     []
   Components:
     []
+- !<SceneObject/f13d9278-268b-41f6-bfeb-a69175659fc3>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 832b707f-7f25-4008-a18c-79233b8a0270
 - !<SceneObject/f36287fd-ed56-442d-ba20-78f9ef6f3502>
   PrefabRemaps:
     []
@@ -2364,6 +2665,42 @@
     - !<own> a7526b33-fca3-4f28-8e32-b0e9aa13c4b4
   Components:
     []
+- !<ScriptComponent/f9c97f9e-5ba5-45d1-bf7f-513d93670cf5>
+  PrefabRemaps:
+    []
+  Name: PanPulseAudioController
+  Enabled: true
+  ScriptAsset: !<reference> 008c675d-f962-452c-bc0a-151d23afed67
+  ScriptInputsDefault:
+    uiVolume: true
+    tickVolume: true
+    enableSpatialAudio: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      uiVolume: 0.750000
+      tickVolume: 0.900000
+      enableSpatialAudio: true
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/fb05870c-afee-41f8-959a-f58a2377eb40>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  ScriptAsset: !<reference> 79390064-2746-4863-b51a-518ac6e28c44
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed>
   PrefabRemaps:
     []

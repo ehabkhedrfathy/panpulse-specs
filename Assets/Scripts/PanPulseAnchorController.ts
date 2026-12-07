@@ -1,0 +1,177 @@
+/**
+ * PanPulseAnchorController — Horizontal surface anchoring and Recenter Stove logic.
+ *
+ * Supports:
+ * - Pinch/tap on the horizontal anchor surface (Physics raycast in Preview +
+ *   optional WorldQueryModule hit-test on Spectacles device) to reposition StovetopRoot.
+ * - recenterStove(cameraObj): anchors StovetopRoot comfortably in front of the
+ *   user's standing gaze (~82cm forward, ~42cm below eye level, facing user yaw).
+ */
+
+import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {InteractorEvent} from "InteractionKit.lspkg/Core/Interactor/InteractorEvent"
+import {buildQuadXZMesh, cloneMaterial} from "./PanPulseGeometry"
+
+@component
+export class PanPulseAnchorController extends BaseScriptComponent {
+  @ui.label('<span style="color: #60A5FA;">PanPulseAnchorController – Horizontal surface anchoring</span>')
+  @ui.separator
+
+  @ui.label('<span style="color: #60A5FA;">Settings</span>')
+  @ui.group_start("Settings")
+  @input
+  @hint("Default forward distance in cm when recentering the stovetop")
+  @widget(new SliderWidget(55, 120, 1))
+  recenterDistanceCm: number = 84.0
+
+  @input
+  @hint("Default vertical drop below eye level in cm (~34cm gives comfortable downward view)")
+  @widget(new SliderWidget(-85, -20, 1))
+  recenterDropCm: number = -34.0
+
+  @input
+  @hint("Enable WorldQueryModule real-surface hit testing when running on Spectacles device")
+  useWorldQueryOnDevice: boolean = true
+  @ui.group_end
+
+  private stoveRoot: SceneObject | null = null
+  private cameraObj: SceneObject | null = null
+  private anchorPlaneObj: SceneObject | null = null
+  private hitTestSession: HitTestSession | null = null
+  private anchorCount: number = 0
+  private onAnchorMovedCallback: (() => void) | null = null
+
+  public initAnchor(
+    stoveRoot: SceneObject,
+    cameraObj: SceneObject,
+    baseUnlitMat: Material,
+    onMoved: () => void
+  ): void {
+    this.stoveRoot = stoveRoot
+    this.cameraObj = cameraObj
+    this.onAnchorMovedCallback = onMoved
+
+    // Create a broad horizontal anchor hit-plane at counter height so users can
+    // pinch/tap a horizontal surface in Interactive Preview and LEAF to reposition.
+    this.anchorPlaneObj = global.scene.createSceneObject("HorizontalSurfaceAnchorPlane")
+    this.anchorPlaneObj.getTransform().setWorldPosition(new vec3(0, -34.5, -84))
+
+    const rmv = this.anchorPlaneObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rmv.mesh = buildQuadXZMesh(220, 180)
+    rmv.clearMaterials()
+    // Nearly invisible subtle grid reference plane so it never clutters additive view
+    rmv.addMaterial(cloneMaterial(baseUnlitMat, new vec4(0.15, 0.55, 0.85, 0.04), 1))
+
+    const collider = this.anchorPlaneObj.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const box = Shape.createBoxShape()
+    box.size = new vec3(220, 2, 180)
+    collider.shape = box
+
+    const interactable = this.anchorPlaneObj.createComponent(Interactable.getTypeName()) as Interactable
+    interactable.onTriggerEnd.add((ev: InteractorEvent) => {
+      this.handleSurfacePinch(ev)
+    })
+
+    if (this.useWorldQueryOnDevice) {
+      this.tryInitWorldQuery()
+    }
+  }
+
+  private tryInitWorldQuery(): void {
+    try {
+      const WorldQueryModule = require("LensStudio:WorldQueryModule")
+      if (WorldQueryModule) {
+        const options = HitTestSessionOptions.create()
+        options.filter = true
+        this.hitTestSession = WorldQueryModule.createHitTestSessionWithOptions(options)
+      }
+    } catch (_err) {
+      // Expected in Lens Studio Desktop Preview where WorldQueryModule is wearable-only
+      this.hitTestSession = null
+    }
+  }
+
+  private handleSurfacePinch(ev: InteractorEvent): void {
+    if (!this.stoveRoot || isNull(this.stoveRoot)) {
+      return
+    }
+    const hitPos = ev.interactor && ev.interactor.targetHitPosition
+      ? ev.interactor.targetHitPosition
+      : null
+
+    if (hitPos) {
+      this.anchorToPosition(hitPos)
+      return
+    }
+
+    // Fallback: try WorldQueryModule if available on device
+    if (this.hitTestSession && this.cameraObj) {
+      const camT = this.cameraObj.getTransform()
+      const origin = camT.getWorldPosition()
+      const end = origin.add(camT.back.uniformScale(300))
+      this.hitTestSession.hitTest(origin, end, (result) => {
+        if (result && result.position) {
+          const isHoriz = 1 - Math.abs(result.normal.normalize().dot(vec3.up())) < 0.15
+          if (isHoriz) {
+            this.anchorToPosition(result.position)
+          }
+        }
+      })
+    }
+  }
+
+  public anchorToPosition(worldPos: vec3): void {
+    if (!this.stoveRoot || isNull(this.stoveRoot)) {
+      return
+    }
+    this.stoveRoot.getTransform().setWorldPosition(worldPos)
+    if (this.cameraObj && !isNull(this.cameraObj)) {
+      const camPos = this.cameraObj.getTransform().getWorldPosition()
+      const flatDir = new vec3(camPos.x - worldPos.x, 0, camPos.z - worldPos.z)
+      if (flatDir.length > 5) {
+        // Orient stove so its +Z (front edge) faces toward the user
+        const yaw = Math.atan2(flatDir.x, flatDir.z)
+        this.stoveRoot.getTransform().setWorldRotation(quat.fromEulerAngles(0, yaw, 0))
+      }
+    }
+    if (this.anchorPlaneObj && !isNull(this.anchorPlaneObj)) {
+      this.anchorPlaneObj.getTransform().setWorldPosition(new vec3(worldPos.x, worldPos.y - 0.5, worldPos.z))
+    }
+    this.anchorCount += 1
+    if (this.onAnchorMovedCallback) {
+      this.onAnchorMovedCallback()
+    }
+  }
+
+  public recenterStove(): void {
+    if (!this.cameraObj || isNull(this.cameraObj)) {
+      return
+    }
+    const camT = this.cameraObj.getTransform()
+    const camPos = camT.getWorldPosition()
+    const forward = camT.back
+    let horizFwd = new vec3(forward.x, 0, forward.z)
+    if (horizFwd.length < 0.01) {
+      horizFwd = new vec3(0, 0, -1)
+    } else {
+      horizFwd = horizFwd.normalize()
+    }
+    const targetPos = new vec3(
+      camPos.x + horizFwd.x * this.recenterDistanceCm,
+      camPos.y + this.recenterDropCm,
+      camPos.z + horizFwd.z * this.recenterDistanceCm
+    )
+    this.anchorToPosition(targetPos)
+  }
+
+  public getAnchorCount(): number {
+    return this.anchorCount
+  }
+
+  public getStoveWorldPosition(): vec3 {
+    if (!this.stoveRoot || isNull(this.stoveRoot)) {
+      return vec3.zero()
+    }
+    return this.stoveRoot.getTransform().getWorldPosition()
+  }
+}
