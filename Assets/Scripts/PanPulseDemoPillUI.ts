@@ -42,14 +42,21 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
   private jumpToFlipEvent = new Event<void>()
   private nextStepEvent = new Event<void>()
   private recenterStoveEvent = new Event<void>()
+  private togglePauseEvent = new Event<void>()
 
   public readonly onToggleSpeed: PublicApi<void> = this.toggleSpeedEvent.publicApi()
   public readonly onJumpToFlip: PublicApi<void> = this.jumpToFlipEvent.publicApi()
   public readonly onNextStep: PublicApi<void> = this.nextStepEvent.publicApi()
   public readonly onRecenterStove: PublicApi<void> = this.recenterStoveEvent.publicApi()
+  public readonly onTogglePause: PublicApi<void> = this.togglePauseEvent.publicApi()
 
   private speedContent: ElementContent | null = null
   private stepHeaderContent: ElementContent | null = null
+  private pauseContent: ElementContent | null = null
+  private nextStepContent: ElementContent | null = null
+  private nextStepIcon: Texture | null = null
+  private replayIcon: Texture | null = null
+  private playIcon: Texture | null = null
   private initialized: boolean = false
 
   onAwake(): void {
@@ -63,13 +70,16 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
     this.initialized = true
 
     const root = this.getSceneObject()
-    const panelSize = new vec2(21.5, 8.2)
+    const panelSize = new vec2(21.5, 8.7)
     new CanvasController(root).ensure(panelSize)
 
     const speedIcon = requireAsset("../Icons/speed.png") as Texture
     const flipIcon = requireAsset("../Icons/skip_next.png") as Texture
     const nextIcon = requireAsset("../Icons/arrow_forward.png") as Texture
     const recenterIcon = requireAsset("../Icons/my_location.png") as Texture
+    this.playIcon = requireAsset("../Icons/play_arrow.png") as Texture
+    this.replayIcon = requireAsset("../Icons/replay.png") as Texture
+    this.nextStepIcon = nextIcon
 
     // Layer 0: Dark translucent rounded pill backing
     const bgObj = createChildSceneObjectWithParentLayer("DemoPillBacking", root)
@@ -92,24 +102,59 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
     const col = fgObj.createComponent(FlexLayout.getTypeName()) as FlexLayout
     col.direction = FlexDirection.Column
     col.width = 20.1
-    col.height = 7.4
+    col.height = 7.9
     col.justifyContent = FlexJustify.SpaceBetween
     col.alignItems = FlexAlign.Stretch
     col.rowGap = 0.35
 
-    // Header row showing current step title
-    const headerObj = createChildSceneObjectWithParentLayer("DemoPillHeader", fgObj)
+    // Header row: current step title + compact Pause/Resume button
+    const headerRowObj = createChildSceneObjectWithParentLayer("DemoPillHeaderRow", fgObj)
+    const headerRowItem = headerRowObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    headerRowItem.overrideHeight = 1.9
+    headerRowItem.flexShrink = 0
+    const headerRow = headerRowObj.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    headerRow.direction = FlexDirection.Row
+    headerRow.width = 20.1
+    headerRow.height = 1.9
+    headerRow.justifyContent = FlexJustify.SpaceBetween
+    headerRow.alignItems = FlexAlign.Center
+    headerRow.columnGap = 0.4
+
+    const headerObj = createChildSceneObjectWithParentLayer("DemoPillHeader", headerRowObj)
     const headerItem = headerObj.createComponent(FlexItem.getTypeName()) as FlexItem
-    headerItem.overrideHeight = 1.4
+    headerItem.overrideWidth = 13.8
+    headerItem.overrideHeight = 1.8
     headerItem.flexShrink = 0
     this.stepHeaderContent = addContentToElement(headerObj, {
       text: "1. Preheat & Oil Shimmer",
-      textSize: 36,
-      textAlignment: TextAlignment.Center,
-      sizeOverride: new vec2(19.9, 1.4),
+      textSize: 32,
+      textAlignment: TextAlignment.Left,
+      sizeOverride: new vec2(13.8, 1.8),
     })
     this.stepHeaderContent.useTextColorOverride = true
     this.stepHeaderContent.textColorOverride = new vec4(0.75, 0.92, 1.0, 1.0)
+
+    const pauseBtnObj = createChildSceneObjectWithParentLayer("PauseResumeButton", headerRowObj)
+    const pauseItem = pauseBtnObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    pauseItem.overrideWidth = 5.8
+    pauseItem.overrideHeight = 1.9
+    pauseItem.flexShrink = 0
+    const pauseBtn = pauseBtnObj.createComponent(Button.getTypeName()) as Button
+    pauseBtn.setVariant({theme: "System3", shape: "Capsule", style: "Secondary"})
+    pauseBtn.size = new vec3(5.8, 1.9, 0.25)
+    pauseBtn.initialize()
+    this.pauseContent = addContentToElement(pauseBtnObj, {
+      text: "⏸ Pause",
+      textSize: 30,
+      textAlignment: TextAlignment.Center,
+      sizeOverride: new vec2(5.4, 1.7),
+    })
+    this.pauseContent.useTextColorOverride = true
+    this.pauseContent.textColorOverride = new vec4(0.96, 0.98, 1.0, 1.0)
+    pauseBtn.onTriggerUp.add(() => {
+      this.togglePauseEvent.invoke()
+    })
+    headerRow.refreshChildren()
 
     // Row 1: 1x / 8x Speed + Jump to Flip
     const row1 = this.createButtonRow("DemoRowTop", fgObj)
@@ -121,11 +166,12 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
       this.jumpToFlipEvent.invoke()
     })
 
-    // Row 2: Next Step + Recenter Stove
+    // Row 2: Next Step (or Cook Again) + Recenter Stove
     const row2 = this.createButtonRow("DemoRowBottom", fgObj)
-    this.createPillButton("NextStepButton", row2, "Next Step", nextIcon, () => {
+    const nextBtn = this.createPillButton("NextStepButton", row2, "Next Step", nextIcon, () => {
       this.nextStepEvent.invoke()
     })
+    this.nextStepContent = nextBtn.content
     this.createPillButton("RecenterStoveButton", row2, "Recenter Stove", recenterIcon, () => {
       this.recenterStoveEvent.invoke()
     })
@@ -198,11 +244,42 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
     }
   }
 
+  public setPaused(paused: boolean): void {
+    if (this.pauseContent && !isNull(this.pauseContent)) {
+      this.pauseContent.text = paused ? "Resume" : "⏸ Pause"
+      if (paused && this.playIcon) {
+        this.pauseContent.leadingIcon = this.playIcon
+        this.pauseContent.leadingIconSize = 1.25
+      } else {
+        this.pauseContent.leadingIcon = null
+      }
+    }
+  }
+
+  public setIsComplete(isComplete: boolean): void {
+    if (this.nextStepContent && !isNull(this.nextStepContent)) {
+      this.nextStepContent.text = isComplete ? "Cook Again ↺" : "Next Step"
+      const icon = isComplete ? this.replayIcon : this.nextStepIcon
+      if (icon) {
+        this.nextStepContent.leadingIcon = icon
+        this.nextStepContent.leadingIconSize = 1.6
+      }
+    }
+  }
+
   public getSpeedLabelText(): string {
     return this.speedContent ? this.speedContent.text : ""
   }
 
   public getStepHeaderText(): string {
     return this.stepHeaderContent ? this.stepHeaderContent.text : ""
+  }
+
+  public getPauseLabelText(): string {
+    return this.pauseContent ? this.pauseContent.text : ""
+  }
+
+  public getNextStepLabelText(): string {
+    return this.nextStepContent ? this.nextStepContent.text : ""
   }
 }

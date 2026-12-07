@@ -2,7 +2,7 @@
 
 > **Project:** PanPulse 2.0 — Spatial Thermal & Multi-Burner Conductor (SPECS)
 > **Brief:** [design-brief.md](../devpost/design-brief.md)
-> **Active Branch:** `feat/PP-202-cookware-thermal-flow`
+> **Active Branch:** `feat/PP-203-safety-interactivity`
 > **Target Platform:** Spectacles (Lens Studio 5.25.1, UIKit 4.0.0, InteractionKit 4.0.0, LEAF 4.0.1)
 
 ---
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `PP-201` | Story | Waveguide FOV Framing, UIKit 4.0 BlendMode, Z-Separation & Typography | `RoundedRectBlendMode.Normal`, Z+0.35, `(0,-26,-95)`, Pill `21.5×8.2` + Icons, Prep `12/24/36` | `DONE` | `feat/PP-201-fov-uikit-typography` |
 | `PP-202` | Story | 3D Cookware Silhouettes, Perceptual Thermal Shader, Flow Ribbons & Radial Gaze Ring | Explicit `setRenderOrder`, 3D pan walls/handles, 5-stop thermal ramp, flow shader, 0→360° gaze ring | `DONE` | `feat/PP-202-cookware-thermal-flow` |
-| `PP-203` | Story | Real-Cooking Safety Gates, Multi-Zone Interactivity & Pause / Cook Again | Unconfirmed-flip urgency hold, Pause/Resume, Cook Again, Pan B / Prep / Zone C SIK + Motion + `DC8` | `TODO` | — |
+| `PP-203` | Story | Real-Cooking Safety Gates, Multi-Zone Interactivity & Pause / Cook Again | Unconfirmed-flip urgency hold, Pause/Resume, Cook Again, Pan B / Prep / Zone C SIK + Motion + `DC8` | `DONE` | `feat/PP-203-safety-interactivity` |
 | `PP-204` | Story | Real-SPECS Device Readiness (`WorldQueryModule`, `SpatialAudio`, `180°` Chevron) | `hitTestSession.start/stop`, IK raycast reticle, `positionEffect` + `distanceEffect`, `180°` chevron + HUD | `TODO` | — |
 | `PP-205` | Story | Scene Hygiene, Metadata, Root `README.md`, Workbook & Merge to `main` | Clean orphan mats, `panpulse-specs.esproj`, Lens Icon, strip `AiPreviewAgent`, `README.md`, 8/8 LEAF | `TODO` | — |
 
@@ -54,6 +54,7 @@
 | **DC-5** Look away from urgent pan (< 10s) triggers Peripheral Chevron & Spatial Audio | `dc5-look-away-chevron-audio` | `Assets/Tests/DC5_LookAwayChevronAudioScenario.ts` | ✅ `succeeded` |
 | **DC-6** Proximity < 0.55m compacts rim chips and restores on step back | `dc6-proximity-compact` | `Assets/Tests/DC6_ProximityCompactScenario.ts` | ✅ `succeeded` |
 | **DC-7** Demo controls (`1x / 8x Speed`, `Jump to Flip`) complete sequence reliably | `dc7-demo-controls-speed-jump` | `Assets/Tests/DC7_DemoControlsSpeedJumpScenario.ts` | ✅ `succeeded` |
+| **DC-8** Multi-zone taps (Pan B, Prep Circles, Zone C), Pause/Resume, overdue flip hold & Cook Again | `dc8-multi-zone-interaction` | `Assets/Tests/DC8_MultiZoneInteractionScenario.ts` | ✅ `succeeded` |
 
 ---
 
@@ -68,3 +69,4 @@
 - **2026-12-07 06:10:** Added [PANPULSE_2_GUIDE.md](PANPULSE_2_GUIDE.md) and finalized branch push.
 - **2026-12-07 08:46:** Completed `PP-201` on `feat/PP-201-fov-uikit-typography`: added `RoundedRectBlendMode.Normal` + transparent culling, reframed for `SPECS 27` (`(0,-26,-95)`, `DemoPillRoot` `21.5×8.2 cm` at `(-13.5, 2.2, 13)`), shifted Prep circles to `x=12, 24, 36`, `z=13`, upgraded typography and icons. Verified `DC1` + `DC2` `succeeded`.
 - **2026-12-07 09:06:** Completed `PP-202` on `feat/PP-202-cookware-thermal-flow`: fixed `rmv.setRenderOrder(...)` across all meshes (`2..30`), replaced interior grid bars with clean perimeter + corner ticks, added 3D sloped pan walls (`3.2 cm` / `3.8 cm`), ergonomic handles, and Zone C chamfered juice groove; upgraded `ThermalPan.graphShader` to a 5-stop perceptual thermal ramp + `30°` ticks + sear contour + `COMPLETE` cooling-ember state; added `FlowRibbon.graphShader`/`.mat` driving directional pulse ribbons and clockwise `0° → 360°` radial gaze-dwell ring. Verified `DC3` + `DC4` `succeeded`.
+- **2026-12-07 09:29:** Completed `PP-203` on `feat/PP-203-safety-interactivity`: added `1x` unconfirmed-flip safety hold (`FLIP NOW! +0:XX`, `burnRisk=0.9`, `urgentSecondsRemaining=1.0`, suppressed auto-chime on `SEAR_SYNC → FLIP_BASTE`), added `PauseResumeButton` + `Cook Again ↺` (`replay.png`), wired SIK `Interactable` + `Motion.lspkg` scale springs on `PanBConfirmTarget`, `PrepCircleButter/Garlic/Thyme`, and `ZoneCConfirmTarget` layered above `HorizontalSurfaceAnchorPlane`, and verified `DC4`, `DC7`, and `DC8` `succeeded`. (Note: `IconSelector` failed to emit `pause.png` on disk, so `Pause` uses the `⏸ Pause` text glyph and `Resume` uses `play_arrow.png`.)

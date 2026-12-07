@@ -8,6 +8,9 @@
  */
 
 import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {ch} from "Motion.lspkg/Channels"
+import {back, power2} from "Motion.lspkg/Eases"
+import {Motion} from "Motion.lspkg/Motion"
 import {PanPulseChipsUI} from "./PanPulseChipsUI"
 import {PanPulseDemoPillUI} from "./PanPulseDemoPillUI"
 import {
@@ -32,6 +35,11 @@ export interface BuiltStovetopHandles {
   panBVisualObj: SceneObject
   panAConfirmObj: SceneObject
   panAConfirmInteractable: Interactable
+  panBConfirmInteractable: Interactable
+  zoneCConfirmInteractable: Interactable
+  prepButterInteractable: Interactable
+  prepGarlicInteractable: Interactable
+  prepThymeInteractable: Interactable
   gazeFillObj: SceneObject
   gazeFillMat: Material
   syncRibbonMat: Material
@@ -43,6 +51,34 @@ export interface BuiltStovetopHandles {
   prepButterMat: Material
   prepGarlicMat: Material
   prepThymeMat: Material
+}
+
+function attachMotionSpring(interactable: Interactable, visualObj: SceneObject): void {
+  interactable.onHoverEnter.add(() => {
+    Motion.to(visualObj, {
+      channel: ch.scale,
+      value: new vec3(1.06, 1.06, 1.06),
+      duration: 0.14,
+      ease: back().out,
+    })
+  })
+  interactable.onHoverExit.add(() => {
+    Motion.to(visualObj, {
+      channel: ch.scale,
+      value: vec3.one(),
+      duration: 0.14,
+      ease: power2.out,
+    })
+  })
+  interactable.onTriggerEnd.add(() => {
+    Motion.fromTo(visualObj, {
+      channel: ch.scale,
+      from: new vec3(0.94, 0.94, 0.94),
+      value: vec3.one(),
+      duration: 0.18,
+      ease: back().out,
+    })
+  })
 }
 
 function createChild(name: string, parent: SceneObject, localPos: vec3): SceneObject {
@@ -58,7 +94,7 @@ function createPrepCircle(
   parent: SceneObject,
   pos: vec3,
   unlitBaseMat: Material
-): Material {
+): {mat: Material; interactable: Interactable} {
   const obj = createChild(name, parent, pos)
   const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   rmv.mesh = buildRingMesh(3.8, 4.5, 40, 1.0)
@@ -66,7 +102,16 @@ function createPrepCircle(
   rmv.clearMaterials()
   rmv.addMaterial(mat)
   rmv.setRenderOrder(14)
-  return mat
+
+  // Collider layered above HorizontalSurfaceAnchorPlane (top = +0.5) so tapping prep circles never teleports stove
+  const col = obj.createComponent("Physics.ColliderComponent") as ColliderComponent
+  const box = Shape.createBoxShape()
+  box.size = new vec3(10, 5, 10)
+  col.shape = box
+  const interactable = obj.createComponent(Interactable.getTypeName()) as Interactable
+  attachMotionSpring(interactable, obj)
+
+  return {mat, interactable}
 }
 
 export function buildStovetopScene(
@@ -118,12 +163,13 @@ export function buildStovetopScene(
   const panARimVis = panARimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   panARimVis.mesh = buildRingMesh(14.7, 15.5, 56, 1.0)
 
-  const panAConfirmObj = createChild("PanAConfirmTarget", panARoot, new vec3(0, 2.0, 0))
+  const panAConfirmObj = createChild("PanAConfirmTarget", panARoot, new vec3(0, 2.5, 0))
   const confirmCol = panAConfirmObj.createComponent("Physics.ColliderComponent") as ColliderComponent
   const box = Shape.createBoxShape()
   box.size = new vec3(24, 6, 24)
   confirmCol.shape = box
   const panAConfirmInteractable = panAConfirmObj.createComponent(Interactable.getTypeName()) as Interactable
+  attachMotionSpring(panAConfirmInteractable, panAWallObj)
 
   const gazeFillObj = createChild("PanAGazeDwellRing", panARoot, new vec3(0, 3.45, 0))
   const gazeVis = gazeFillObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -158,6 +204,14 @@ export function buildStovetopScene(
   const panBRimVis = panBRimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   panBRimVis.mesh = buildRingMesh(10.7, 11.4, 48, 1.0)
 
+  const panBConfirmObj = createChild("PanBConfirmTarget", panBRoot, new vec3(0, 2.5, 0))
+  const panBCol = panBConfirmObj.createComponent("Physics.ColliderComponent") as ColliderComponent
+  const panBBox = Shape.createBoxShape()
+  panBBox.size = new vec3(20, 6, 20)
+  panBCol.shape = panBBox
+  const panBConfirmInteractable = panBConfirmObj.createComponent(Interactable.getTypeName()) as Interactable
+  attachMotionSpring(panBConfirmInteractable, panBWallObj)
+
   const thermalCtrl = new PanPulseThermalController(
     panADisc,
     panBDisc,
@@ -191,10 +245,21 @@ export function buildStovetopScene(
   zoneCInner.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.12, 0.52, 0.48, 0.18)))
   zoneCInner.setRenderOrder(6)
 
+  const zoneCConfirmObj = createChild("ZoneCConfirmTarget", zoneCRoot, new vec3(0, 2.5, 0))
+  const zoneCCol = zoneCConfirmObj.createComponent("Physics.ColliderComponent") as ColliderComponent
+  const zoneCBox = Shape.createBoxShape()
+  zoneCBox.size = new vec3(28, 6, 20)
+  zoneCCol.shape = zoneCBox
+  const zoneCConfirmInteractable = zoneCConfirmObj.createComponent(Interactable.getTypeName()) as Interactable
+  attachMotionSpring(zoneCConfirmInteractable, zoneCVisObj)
+
   // 5. 1:1 Prep-Board Placement Circles (9cm dia, 12cm spaced along front-right edge)
-  const prepButterMat = createPrepCircle("PrepCircleButter", root, new vec3(12, 0.2, 13), unlitBaseMat)
-  const prepGarlicMat = createPrepCircle("PrepCircleGarlic", root, new vec3(24, 0.2, 13), unlitBaseMat)
-  const prepThymeMat = createPrepCircle("PrepCircleThyme", root, new vec3(36, 0.2, 13), unlitBaseMat)
+  const prepButter = createPrepCircle("PrepCircleButter", root, new vec3(12, 0.2, 13), unlitBaseMat)
+  const prepGarlic = createPrepCircle("PrepCircleGarlic", root, new vec3(24, 0.2, 13), unlitBaseMat)
+  const prepThyme = createPrepCircle("PrepCircleThyme", root, new vec3(36, 0.2, 13), unlitBaseMat)
+  const prepButterMat = prepButter.mat
+  const prepGarlicMat = prepGarlic.mat
+  const prepThymeMat = prepThyme.mat
 
   // 6. Spatial Sync Ribbon (hovering 2-4cm above stovetop linking Pan A <-> Pan B)
   const syncRibbonObj = createChild("SpatialSyncRibbon", root, vec3.zero())
@@ -269,6 +334,11 @@ export function buildStovetopScene(
     panBVisualObj,
     panAConfirmObj,
     panAConfirmInteractable,
+    panBConfirmInteractable,
+    zoneCConfirmInteractable,
+    prepButterInteractable: prepButter.interactable,
+    prepGarlicInteractable: prepGarlic.interactable,
+    prepThymeInteractable: prepThyme.interactable,
     gazeFillObj,
     gazeFillMat,
     syncRibbonMat,
