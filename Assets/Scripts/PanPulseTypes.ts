@@ -62,7 +62,7 @@ export const COOKING_STEPS: StepDefinition[] = [
   {id: "SEAR_SYNC", title: "2. Sear Side A + Sync Pan B", durationSec: 90, shaderStage: 1},
   {id: "FLIP_BASTE", title: "3. Flip & Baste", durationSec: 60, shaderStage: 2},
   {id: "REST_ZONE_C", title: "4. Rest Off Heat", durationSec: 30, shaderStage: 3},
-  {id: "COMPLETE", title: "Plating Ready", durationSec: 0, shaderStage: 3},
+  {id: "COMPLETE", title: "Plating Ready", durationSec: 0, shaderStage: 4},
 ]
 
 export function formatMmSs(totalSeconds: number): string {

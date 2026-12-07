@@ -12,11 +12,16 @@ import {PanPulseChipsUI} from "./PanPulseChipsUI"
 import {PanPulseDemoPillUI} from "./PanPulseDemoPillUI"
 import {
   buildBezierRibbonMesh,
+  buildChamferedJuiceGrooveMesh,
   buildDiscMesh,
   buildFlipArrowMesh,
+  buildPanHandleMesh,
+  buildPanWallMesh,
   buildQuadXZMesh,
   buildRectBorderMesh,
   buildRingMesh,
+  buildStovetopPerimeterMesh,
+  cloneFlowMaterial,
   cloneMaterial,
 } from "./PanPulseGeometry"
 import {PanPulseThermalController} from "./PanPulseThermalController"
@@ -57,9 +62,10 @@ function createPrepCircle(
   const obj = createChild(name, parent, pos)
   const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   rmv.mesh = buildRingMesh(3.8, 4.5, 40, 1.0)
-  const mat = cloneMaterial(unlitBaseMat, new vec4(0.96, 0.82, 0.34, 0.35), 12)
+  const mat = cloneMaterial(unlitBaseMat, new vec4(0.96, 0.82, 0.34, 0.35))
   rmv.clearMaterials()
   rmv.addMaterial(mat)
+  rmv.setRenderOrder(14)
   return mat
 }
 
@@ -70,28 +76,47 @@ export function buildStovetopScene(
   thermalBaseMat: Material,
   unlitBaseMat: Material
 ): BuiltStovetopHandles {
-  // 1. Virtual Stovetop & Counter Stand-In (~95 cm wide x 60 cm deep)
+  const flowBaseMat = requireAsset("../Materials/FlowRibbon.mat") as Material
+
+  // 1. Virtual Stovetop & Counter Stand-In (~95 cm wide x 60 cm deep, clean perimeter + corner ticks)
   const surfaceObj = createChild("StovetopCounterSurface", root, new vec3(2, -0.3, -9))
   const surfaceFill = surfaceObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   surfaceFill.mesh = buildQuadXZMesh(95, 60)
   surfaceFill.clearMaterials()
-  surfaceFill.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.05, 0.14, 0.24, 0.16), 2))
+  surfaceFill.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.05, 0.14, 0.24, 0.14)))
+  surfaceFill.setRenderOrder(2)
 
   const wireObj = createChild("StovetopWireframe", root, new vec3(2, -0.15, -9))
   const wireVis = wireObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-  wireVis.mesh = buildRectBorderMesh(95, 60, 0.65, 6, 4)
+  wireVis.mesh = buildStovetopPerimeterMesh(95, 60, 0.55, 8.0)
   wireVis.clearMaterials()
-  wireVis.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.24, 0.72, 0.98, 0.45), 4))
+  wireVis.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.24, 0.72, 0.98, 0.5)))
+  wireVis.setRenderOrder(4)
 
-  // 2. Pan A (Front Burner, 26 cm diameter at local (0, 0, 0))
+  // 2. Pan A (Front Burner, 26 cm diameter at local (0, 0, 0) + 3.2cm flared bevel wall + front-left handle)
   const panARoot = createChild("PanARoot", root, new vec3(0, 0, 0))
   const panAVisualObj = createChild("PanAThermalDisc", panARoot, new vec3(0, 0.15, 0))
   const panADisc = panAVisualObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   panADisc.mesh = buildDiscMesh(13.0, 56)
 
-  const panARimObj = createChild("PanARimGlow", panARoot, new vec3(0, 0.22, 0))
+  const panAWallObj = createChild("PanAWall3D", panARoot, new vec3(0, 0.15, 0))
+  const panAWallVis = panAWallObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+  panAWallVis.mesh = buildPanWallMesh(13.0, 15.2, 3.2, 56)
+  panAWallVis.clearMaterials()
+  panAWallVis.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.55, 0.72, 0.88, 0.34)))
+  panAWallVis.setRenderOrder(13)
+
+  const panAHandleObj = createChild("PanAHandle3D", panARoot, new vec3(0.5, 2.7, 14.9))
+  panAHandleObj.getTransform().setLocalRotation(quat.fromEulerAngles(0, -Math.PI * 0.5, 0))
+  const panAHandleVis = panAHandleObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+  panAHandleVis.mesh = buildPanHandleMesh(10.5, 2.2, 0.85, 11)
+  panAHandleVis.clearMaterials()
+  panAHandleVis.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.45, 0.82, 1.0, 0.55)))
+  panAHandleVis.setRenderOrder(13)
+
+  const panARimObj = createChild("PanARimGlow", panARoot, new vec3(0, 3.35, 0))
   const panARimVis = panARimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-  panARimVis.mesh = buildRingMesh(12.6, 13.5, 56, 1.0)
+  panARimVis.mesh = buildRingMesh(14.7, 15.5, 56, 1.0)
 
   const panAConfirmObj = createChild("PanAConfirmTarget", panARoot, new vec3(0, 2.0, 0))
   const confirmCol = panAConfirmObj.createComponent("Physics.ColliderComponent") as ColliderComponent
@@ -100,22 +125,38 @@ export function buildStovetopScene(
   confirmCol.shape = box
   const panAConfirmInteractable = panAConfirmObj.createComponent(Interactable.getTypeName()) as Interactable
 
-  const gazeFillObj = createChild("PanAGazeDwellRing", panARoot, new vec3(0, 0.35, 0))
+  const gazeFillObj = createChild("PanAGazeDwellRing", panARoot, new vec3(0, 3.45, 0))
   const gazeVis = gazeFillObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-  gazeVis.mesh = buildRingMesh(13.8, 14.9, 56, 1.0)
-  const gazeFillMat = cloneMaterial(unlitBaseMat, new vec4(0.3, 0.95, 0.72, 0.0), 18)
+  gazeVis.mesh = buildRingMesh(15.6, 16.8, 64, 1.0)
+  const gazeFillMat = cloneFlowMaterial(flowBaseMat, new vec4(0.25, 0.96, 0.72, 0.0), 0.0, 0.0, 1.0, 1.0)
   gazeVis.clearMaterials()
   gazeVis.addMaterial(gazeFillMat)
+  gazeVis.setRenderOrder(24)
 
-  // 3. Pan B (Back Burner, 20 cm diameter at (-18, 0, -28) cm)
+  // 3. Pan B (Back Burner, 20 cm diameter at (-18, 0, -28) cm + 3.8cm saucepan wall + side handle)
   const panBRoot = createChild("PanBRoot", root, new vec3(-18, 0, -28))
   const panBVisualObj = createChild("PanBThermalDisc", panBRoot, new vec3(0, 0.15, 0))
   const panBDisc = panBVisualObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   panBDisc.mesh = buildDiscMesh(10.0, 48)
 
-  const panBRimObj = createChild("PanBRimGlow", panBRoot, new vec3(0, 0.22, 0))
+  const panBWallObj = createChild("PanBWall3D", panBRoot, new vec3(0, 0.15, 0))
+  const panBWallVis = panBWallObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+  panBWallVis.mesh = buildPanWallMesh(10.0, 11.2, 3.8, 48)
+  panBWallVis.clearMaterials()
+  panBWallVis.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.62, 0.78, 0.92, 0.34)))
+  panBWallVis.setRenderOrder(13)
+
+  const panBHandleObj = createChild("PanBHandle3D", panBRoot, new vec3(-10.1, 3.2, 3.6))
+  panBHandleObj.getTransform().setLocalRotation(quat.fromEulerAngles(0, -Math.PI * 0.89, 0))
+  const panBHandleVis = panBHandleObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+  panBHandleVis.mesh = buildPanHandleMesh(9.8, 1.9, 0.8, 9)
+  panBHandleVis.clearMaterials()
+  panBHandleVis.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.95, 0.78, 0.35, 0.55)))
+  panBHandleVis.setRenderOrder(13)
+
+  const panBRimObj = createChild("PanBRimGlow", panBRoot, new vec3(0, 3.95, 0))
   const panBRimVis = panBRimObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-  panBRimVis.mesh = buildRingMesh(9.6, 10.4, 48, 1.0)
+  panBRimVis.mesh = buildRingMesh(10.7, 11.4, 48, 1.0)
 
   const thermalCtrl = new PanPulseThermalController(
     panADisc,
@@ -126,20 +167,29 @@ export function buildStovetopScene(
     unlitBaseMat
   )
 
-  // 4. Zone C (Side Rest Board, 28 x 20 cm at (+34, 0, -2) cm)
+  // 4. Zone C (Side Rest Board, 28 x 20 cm at (+34, 0, -2) cm + chamfered juice-groove border)
   const zoneCRoot = createChild("ZoneCRoot", root, new vec3(34, 0, -2))
   const zoneCVisObj = createChild("ZoneCRestBoard", zoneCRoot, new vec3(0, 0.15, 0))
   const zoneCVis = zoneCVisObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   zoneCVis.mesh = buildRectBorderMesh(28, 20, 0.9, 0, 0)
-  const zoneCBoardMat = cloneMaterial(unlitBaseMat, new vec4(0.18, 0.88, 0.78, 0.45), 10)
+  const zoneCBoardMat = cloneMaterial(unlitBaseMat, new vec4(0.18, 0.88, 0.78, 0.45))
   zoneCVis.clearMaterials()
   zoneCVis.addMaterial(zoneCBoardMat)
+  zoneCVis.setRenderOrder(10)
+
+  const zoneCGrooveObj = createChild("ZoneCJuiceGroove", zoneCRoot, new vec3(0, 0.12, 0))
+  const zoneCGrooveVis = zoneCGrooveObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+  zoneCGrooveVis.mesh = buildChamferedJuiceGrooveMesh(24.0, 16.0, 1.8, 0.45)
+  zoneCGrooveVis.clearMaterials()
+  zoneCGrooveVis.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.24, 0.94, 0.85, 0.38)))
+  zoneCGrooveVis.setRenderOrder(8)
 
   const zoneCInnerObj = createChild("ZoneCRestFill", zoneCRoot, new vec3(0, 0.08, 0))
   const zoneCInner = zoneCInnerObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   zoneCInner.mesh = buildQuadXZMesh(26.5, 18.5)
   zoneCInner.clearMaterials()
-  zoneCInner.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.12, 0.52, 0.48, 0.18), 6))
+  zoneCInner.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.12, 0.52, 0.48, 0.18)))
+  zoneCInner.setRenderOrder(6)
 
   // 5. 1:1 Prep-Board Placement Circles (9cm dia, 12cm spaced along front-right edge)
   const prepButterMat = createPrepCircle("PrepCircleButter", root, new vec3(12, 0.2, 13), unlitBaseMat)
@@ -153,12 +203,13 @@ export function buildStovetopScene(
     new vec3(-4, 2.5, -10),
     new vec3(-12, 4.2, -16),
     new vec3(-15, 2.5, -21),
-    0.85,
+    0.95,
     28
   )
-  const syncRibbonMat = cloneMaterial(unlitBaseMat, new vec4(0.32, 0.82, 1.0, 0.55), 16)
+  const syncRibbonMat = cloneFlowMaterial(flowBaseMat, new vec4(0.32, 0.85, 1.0, 0.75), 1.6, 1.0, 0.0, 0.5)
   syncVis.clearMaterials()
   syncVis.addMaterial(syncRibbonMat)
+  syncVis.setRenderOrder(20)
 
   // 7. Cool Teal Transfer Arc (Pan A -> Zone C during Step 4 Rest)
   const transferArcObj = createChild("ZoneCTransferArc", root, vec3.zero())
@@ -167,21 +218,23 @@ export function buildStovetopScene(
     new vec3(11, 2.5, -1),
     new vec3(19, 8.0, -2),
     new vec3(25, 2.5, -2),
-    1.0,
+    1.1,
     28
   )
-  const transferArcMat = cloneMaterial(unlitBaseMat, new vec4(0.18, 0.92, 0.82, 0.85), 16)
+  const transferArcMat = cloneFlowMaterial(flowBaseMat, new vec4(0.18, 0.95, 0.84, 0.9), 2.0, 1.0, 0.0, 0.85)
   transferVis.clearMaterials()
   transferVis.addMaterial(transferArcMat)
+  transferVis.setRenderOrder(20)
   transferArcObj.enabled = false
 
   // 8. 3D Flip-Arc Arrow (14cm tall hovering 8-18cm above Pan A during Step 3)
   const flipArrowObj = createChild("FlipArcArrow3D", panARoot, new vec3(0, 8.0, 0))
   const flipVis = flipArrowObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
   flipVis.mesh = buildFlipArrowMesh()
-  const flipArrowMat = cloneMaterial(unlitBaseMat, new vec4(1.0, 0.72, 0.18, 0.95), 25)
+  const flipArrowMat = cloneMaterial(unlitBaseMat, new vec4(1.0, 0.72, 0.18, 0.95))
   flipVis.clearMaterials()
   flipVis.addMaterial(flipArrowMat)
+  flipVis.setRenderOrder(30)
   flipArrowObj.enabled = false
 
   // 9. Position UIKit Demo Pill at front-left corner of counter (-13.5, 2.2, 13) angled toward viewer

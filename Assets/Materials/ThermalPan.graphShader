@@ -92,6 +92,22 @@ Nodes:
             input_vec4 uThermalB;
             output_vec4 result;
 
+            vec3 thermalRamp(float h)
+            {
+            	float x = clamp(h, 0.0, 1.0);
+            	vec3 c0 = vec3(0.06, 0.24, 0.78); // 0.00 deep sapphire
+            	vec3 c1 = vec3(0.08, 0.78, 0.98); // 0.25 electric cyan
+            	vec3 c2 = vec3(1.00, 0.80, 0.18); // 0.50 warm gold
+            	vec3 c3 = vec3(1.00, 0.44, 0.06); // 0.75 molten amber
+            	vec3 c4 = vec3(0.95, 0.12, 0.10); // 0.90 Maillard crimson
+            	vec3 c5 = vec3(1.00, 0.92, 0.62); // 1.00 hot sear core
+            	if (x < 0.25) return mix(c0, c1, x / 0.25);
+            	if (x < 0.50) return mix(c1, c2, (x - 0.25) / 0.25);
+            	if (x < 0.75) return mix(c2, c3, (x - 0.50) / 0.25);
+            	if (x < 0.90) return mix(c3, c4, (x - 0.75) / 0.15);
+            	return mix(c4, c5, (x - 0.90) / 0.10);
+            }
+
             void main()
             {
             	vec2 uv = system.getSurfaceUVCoord0();
@@ -114,63 +130,70 @@ Nodes:
 
             	float t = system.getTimeElapsed();
 
-            	// Organic heat shimmer and radial thermal contours
+            	// Organic oil shimmer, concentric thermal waves, and inner sear target contour
             	float shimmer = 0.5 + 0.5 * sin(p.x * 16.0 + t * 3.8) * cos(p.y * 16.0 - t * 3.1);
             	float ripple = 0.5 + 0.5 * sin(r * 18.0 - t * 4.2);
-            	float contours = smoothstep(0.82, 0.98, abs(sin(r * 15.7079)));
+            	float contours = smoothstep(0.86, 0.98, abs(sin(r * 15.7079))) * 0.45;
+            	float searTargetRing = exp(-pow((r - 0.54) / 0.020, 2.0));
+
+            	// Crisp 30-degree radial burner ticks around outer perimeter
+            	float angle = atan(p.y, p.x);
+            	float tickRadial = smoothstep(0.80, 0.84, r) * (1.0 - smoothstep(0.92, 0.95, r));
+            	float tickAngular = smoothstep(0.965, 0.992, abs(cos(angle * 6.0)));
+            	float burnerTicks = tickRadial * tickAngular;
 
             	// Center sear core vs outer basting rim
-            	float centerW = exp(-r * r * 2.8);
-            	float rimW = smoothstep(0.45, 0.85, r) * (1.0 - smoothstep(0.86, 0.98, r));
-            	float outerRing = smoothstep(0.88, 0.93, r) * (1.0 - smoothstep(0.97, 1.0, r));
+            	float centerW = exp(-r * r * 2.9);
+            	float outerRing = smoothstep(0.89, 0.94, r) * (1.0 - smoothstep(0.97, 1.0, r));
 
-            	vec3 coolBlue = vec3(0.14, 0.65, 1.0);
-            	vec3 oilAmber = vec3(1.0, 0.68, 0.16);
-            	vec3 searCrimson = vec3(1.0, 0.22, 0.08);
-            	vec3 basteGold = vec3(1.0, 0.78, 0.24);
-            	vec3 burnFlash = vec3(1.0, 0.08, 0.12);
-            	vec3 restTeal = vec3(0.18, 0.88, 0.78);
+            	vec3 burnFlash = vec3(1.0, 0.08, 0.14);
+            	vec3 restTeal = vec3(0.16, 0.88, 0.78);
+            	vec3 emberCore = vec3(0.82, 0.24, 0.08);
+            	vec3 emberRim = vec3(0.16, 0.64, 0.66);
 
-            	vec3 centerCol = coolBlue;
-            	vec3 rimCol = coolBlue * 0.7;
+            	vec3 centerCol = thermalRamp(0.1);
+            	vec3 rimCol = thermalRamp(0.04);
 
             	if (isPanB > 0.5) {
-            		// Pan B: aromatics & garlic-butter pan sauce thermal profile
-            		vec3 butterWarm = vec3(0.98, 0.78, 0.22);
-            		vec3 sizzleGold = vec3(1.0, 0.52, 0.12);
-            		vec3 herbTeal = vec3(0.25, 0.85, 0.68);
             		if (stage < 0.5) {
-            			centerCol = mix(coolBlue, butterWarm, progress * 0.6);
-            			rimCol = coolBlue * 0.65;
+            			centerCol = thermalRamp(0.08 + 0.35 * progress);
+            			rimCol = thermalRamp(0.03 + 0.18 * progress);
             		} else if (stage < 1.5) {
-            			centerCol = mix(butterWarm, sizzleGold, progress);
-            			rimCol = mix(coolBlue, butterWarm, progress * 0.85);
+            			centerCol = thermalRamp(0.35 + 0.38 * progress);
+            			rimCol = thermalRamp(0.22 + 0.26 * progress);
             		} else if (stage < 2.5) {
-            			centerCol = mix(sizzleGold, searCrimson, 0.35 + 0.25 * shimmer);
-            			rimCol = butterWarm;
+            			centerCol = thermalRamp(0.72 + 0.14 * shimmer);
+            			rimCol = thermalRamp(0.48 + 0.10 * ripple);
+            		} else if (stage < 3.5) {
+            			centerCol = mix(thermalRamp(0.55), restTeal, 0.35 + 0.55 * progress);
+            			rimCol = mix(thermalRamp(0.32), restTeal, 0.5 + 0.45 * progress);
             		} else {
-            			centerCol = mix(butterWarm, herbTeal, progress * 0.75);
-            			rimCol = herbTeal;
+            			float breath = 0.5 + 0.5 * sin(t * 1.8);
+            			centerCol = mix(emberCore * 0.7, restTeal, 0.55 + 0.15 * breath);
+            			rimCol = emberRim;
             		}
             	} else {
-            		// Pan A: 4-step thermal gradient across Preheat -> Sear -> Flip & Baste -> Rest
             		if (stage < 0.5) {
-            			// Step 1 Preheat: cool blue -> shimmering amber
-            			float heatRise = clamp(progress * 1.15, 0.0, 1.0);
-            			centerCol = mix(coolBlue, oilAmber, heatRise);
-            			rimCol = mix(coolBlue * 0.65, oilAmber * 0.78, heatRise * 0.65);
+            			// Step 1 Preheat: deep sapphire -> electric cyan -> warm gold
+            			centerCol = thermalRamp(0.06 + 0.48 * progress);
+            			rimCol = thermalRamp(0.02 + 0.28 * progress);
             		} else if (stage < 1.5) {
-            			// Step 2 Sear Side A: amber -> Maillard crimson center, warm basting rim
-            			centerCol = mix(oilAmber, searCrimson, clamp(0.35 + progress * 0.65, 0.0, 1.0));
-            			rimCol = mix(oilAmber * 0.8, basteGold, 0.6);
+            			// Step 2 Sear Side A: warm gold -> molten amber -> Maillard crimson -> sear core
+            			centerCol = thermalRamp(0.52 + 0.46 * progress);
+            			rimCol = thermalRamp(0.38 + 0.22 * progress);
             		} else if (stage < 2.5) {
-            			// Step 3 Flip & Baste: intense crimson core + golden butter-baste rim
-            			centerCol = mix(searCrimson, oilAmber, 0.22 * shimmer);
-            			rimCol = basteGold;
-            		} else {
+            			// Step 3 Flip & Baste: hot sear core + golden basting rim
+            			centerCol = thermalRamp(0.86 + 0.13 * shimmer);
+            			rimCol = thermalRamp(0.52 + 0.14 * ripple);
+            		} else if (stage < 3.5) {
             			// Step 4 Rest Off Heat: cooling down toward calm teal
-            			centerCol = mix(oilAmber, restTeal, progress);
-            			rimCol = mix(basteGold * 0.7, restTeal * 0.9, progress);
+            			centerCol = mix(thermalRamp(0.68 * (1.0 - progress * 0.72)), restTeal, progress * 0.85);
+            			rimCol = mix(thermalRamp(0.45 * (1.0 - progress * 0.7)), restTeal * 0.95, progress * 0.9);
+            		} else {
+            			// COMPLETE: refined cooling-ember state
+            			float breath = 0.5 + 0.5 * sin(t * 1.8);
+            			centerCol = mix(emberCore, vec3(1.0, 0.48, 0.12), 0.22 * breath);
+            			rimCol = mix(emberRim, restTeal, 0.25 * breath);
             		}
             	}
 
@@ -181,19 +204,19 @@ Nodes:
 
             	float radialHeat = mix(rimHeat, centerHeat, centerW);
             	vec3 zoneColor = mix(rimCol, centerCol, centerW);
-            	zoneColor += zoneColor * (0.14 * shimmer + 0.10 * ripple) * (0.3 + 0.7 * radialHeat);
-            	zoneColor += vec3(1.0, 0.95, 0.85) * contours * 0.10;
+            	zoneColor += zoneColor * (0.14 * shimmer + 0.10 * ripple) * (0.35 + 0.65 * radialHeat);
+            	zoneColor += vec3(1.0, 0.95, 0.85) * (contours * 0.12 + searTargetRing * 0.28 + burnerTicks * 0.38);
 
             	// Thin non-occluding perimeter glow boosts when leaning close (< 0.55m)
-            	float ringBoost = mix(0.85, 1.45, proxCompact) + 0.35 * pulseBoost;
-            	vec3 ringCol = mix(rimCol, vec3(1.0, 0.92, 0.75), 0.35 + 0.4 * proxCompact);
+            	float ringBoost = mix(0.9, 1.5, proxCompact) + 0.35 * pulseBoost;
+            	vec3 ringCol = mix(rimCol, vec3(1.0, 0.94, 0.80), 0.35 + 0.4 * proxCompact);
             	ringCol = mix(ringCol, burnFlash, burnRisk * flicker);
 
             	vec3 finalRgb = mix(zoneColor, ringCol * ringBoost, outerRing);
 
             	// Keep interior semi-translucent on additive display, fading slightly when leaning close
-            	float interiorAlpha = mix(0.56, 0.30, proxCompact) * (0.55 + 0.45 * radialHeat);
-            	interiorAlpha = max(interiorAlpha, contours * 0.22);
+            	float interiorAlpha = mix(0.62, 0.28, proxCompact) * (0.55 + 0.45 * radialHeat);
+            	interiorAlpha = max(interiorAlpha, max(contours * 0.25, max(searTargetRing * 0.42, burnerTicks * 0.55)));
             	float finalAlpha = clamp(mix(interiorAlpha, 0.96, outerRing), 0.0, 1.0) * discMask;
 
             	result = vec4(finalRgb, finalAlpha);
