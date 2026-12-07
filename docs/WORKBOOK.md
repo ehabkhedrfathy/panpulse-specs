@@ -2,7 +2,7 @@
 
 > **Project:** PanPulse 2.0 — Spatial Thermal & Multi-Burner Conductor (SPECS)
 > **Brief:** [design-brief.md](../devpost/design-brief.md)
-> **Active Branch:** `feat/PP-204-device-readiness`
+> **Active Branch:** `feat/PP-205-polish-metadata-readme`
 > **Target Platform:** Spectacles (Lens Studio 5.25.1, UIKit 4.0.0, InteractionKit 4.0.0, LEAF 4.0.1)
 
 ---
@@ -17,7 +17,7 @@
 | `PP-202` | Story | 3D Cookware Silhouettes, Perceptual Thermal Shader, Flow Ribbons & Radial Gaze Ring | Explicit `setRenderOrder`, 3D pan walls/handles, 5-stop thermal ramp, flow shader, 0→360° gaze ring | `DONE` | `feat/PP-202-cookware-thermal-flow` |
 | `PP-203` | Story | Real-Cooking Safety Gates, Multi-Zone Interactivity & Pause / Cook Again | Unconfirmed-flip urgency hold, Pause/Resume, Cook Again, Pan B / Prep / Zone C SIK + Motion + `DC8` | `DONE` | `feat/PP-203-safety-interactivity` |
 | `PP-204` | Story | Real-SPECS Device Readiness (`WorldQueryModule`, `SpatialAudio`, `180°` Chevron) | `hitTestSession.start/stop`, IK raycast reticle, `positionEffect` + `distanceEffect`, `180°` chevron + HUD | `DONE` | `feat/PP-204-device-readiness` |
-| `PP-205` | Story | Scene Hygiene, Metadata, Root `README.md`, Workbook & Merge to `main` | Clean orphan mats, `panpulse-specs.esproj`, Lens Icon, strip `AiPreviewAgent`, `README.md`, 8/8 LEAF | `TODO` | — |
+| `PP-205` | Story | Scene Hygiene, Metadata, Root `README.md`, Workbook & Merge to `main` | Clean orphan mats, `panpulse-specs.esproj`, Lens Icon, strip `AiPreviewAgent`, `README.md`, 8/8 LEAF | `DONE` | `feat/PP-205-polish-metadata-readme` |
 
 ---
 
@@ -71,3 +71,4 @@
 - **2026-12-07 09:06:** Completed `PP-202` on `feat/PP-202-cookware-thermal-flow`: fixed `rmv.setRenderOrder(...)` across all meshes (`2..30`), replaced interior grid bars with clean perimeter + corner ticks, added 3D sloped pan walls (`3.2 cm` / `3.8 cm`), ergonomic handles, and Zone C chamfered juice groove; upgraded `ThermalPan.graphShader` to a 5-stop perceptual thermal ramp + `30°` ticks + sear contour + `COMPLETE` cooling-ember state; added `FlowRibbon.graphShader`/`.mat` driving directional pulse ribbons and clockwise `0° → 360°` radial gaze-dwell ring. Verified `DC3` + `DC4` `succeeded`.
 - **2026-12-07 09:29:** Completed `PP-203` on `feat/PP-203-safety-interactivity`: added `1x` unconfirmed-flip safety hold (`FLIP NOW! +0:XX`, `burnRisk=0.9`, `urgentSecondsRemaining=1.0`, suppressed auto-chime on `SEAR_SYNC → FLIP_BASTE`), added `PauseResumeButton` + `Cook Again ↺` (`replay.png`), wired SIK `Interactable` + `Motion.lspkg` scale springs on `PanBConfirmTarget`, `PrepCircleButter/Garlic/Thyme`, and `ZoneCConfirmTarget` layered above `HorizontalSurfaceAnchorPlane`, and verified `DC4`, `DC7`, and `DC8` `succeeded`. (Note: `IconSelector` failed to emit `pause.png` on disk, so `Pause` uses the `⏸ Pause` text glyph and `Resume` uses `play_arrow.png`.)
 - **2026-12-07 09:39:** Completed `PP-204` on `feat/PP-204-device-readiness`: added `hitTestSession.start()/stop()` lifecycle + live IK hand raycast `SurfacePlacementReticle` in `PanPulseAnchorController.ts` (preserving `HorizontalSurfaceAnchorPlane` for Desktop Preview/`DC2`), moved audio setup to `OnStartEvent` with `spatialAudio.positionEffect` + `distanceEffect` (`minDistance=35, maxDistance=350`) and continuous `UrgentBurnAudioEmitter` position tracking in `PanPulseAudioController.ts`, fixed `> 90°` behind-camera horizontal chevron pinning + Pan A crimson / Pan B amber color coding + upright `PeripheralChevronBadge` (`PAN A · 4s`) in `PanPulseChevronController.ts`, and extended `DC5` (`succeeded`). Verified `DC5` + `DC2` `succeeded`.
+- **2026-12-07 10:21:** Completed `PP-205` on `feat/PP-205-polish-metadata-readme`: deleted orphan root `Assets/ThermalPan.mat*`, `Assets/GlowUnlit.mat*`, `Assets/Empty.graphShader*`; updated `panpulse-specs.esproj` (`lensName: PanPulse 2.0`, `packageId: com.panpulse.specs`, `activationCamera: Rear`, custom skillet thermal icon `docs/panpulse-icon.png`); authored judge-ready root [README.md](../README.md) and updated [PANPULSE_2_GUIDE.md](PANPULSE_2_GUIDE.md); restored `.agents/skills/plan-lens`; ran full `RecompileTypeScriptTool`, `RunAndCollectLogsTool`, and serial **8/8 LEAF** (`dc1-init-cleanly` through `dc8-multi-zone-interaction`, all `succeeded`); stripped `AiPreviewAgent Handler` (`AgentInspectScript`) from `Assets/Scene.scene` before final save & merge to `main`.

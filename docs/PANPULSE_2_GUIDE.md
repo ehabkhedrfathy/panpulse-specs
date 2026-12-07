@@ -8,17 +8,17 @@ PanPulse 2.0 is built for **SPECS** (Lens Studio 5.25.1) using **UIKit 4.0**, **
 
 | Module | Responsibility |
 | --- | --- |
-| `PanPulseTypes.ts` | Domain types, 4-step choreography constants, `MM:SS` formatter |
-| `PanPulseState.ts` | Pure state machine: 45s Preheat → 90s Sear+Sync → 60s Flip&Baste → 30s Rest, `1x/8x` speed, `Jump to Flip`, Pan B garlic drop countdown, prep schedule, `< 10s` urgency |
-| `PanPulseGeometry.ts` | Procedural real-scale meshes in cm (`buildDiscMesh`, `buildRingMesh`, `buildRectBorderMesh`, `buildBezierRibbonMesh`, `buildFlipArrowMesh`, `buildChevronMesh`) |
-| `PanPulseSceneBuilder.ts` | Constructs the virtual `95×60 cm` stovetop stand-in, Pan A (`26 cm`), Pan B (`20 cm`), Zone C (`28×20 cm`), 3 Prep Circles (`9 cm`, `12 cm` spacing), Spatial Sync Ribbon, Transfer Arc, and 3D Flip-Arc Arrow |
-| `PanPulseThermalController.ts` | Drives `uThermalA` / `uThermalB` shader uniforms on cloned `ThermalPan.mat` materials |
-| `PanPulseDemoPillUI.ts` | UIKit 4.0 peripheral control bar (`1x / 8x Speed`, `Jump to Flip`, `Next Step`, `Recenter Stove`) |
-| `PanPulseChipsUI.ts` | UIKit 4.0 spatial rim chips & prep labels with `< 0.55m` proximity compaction |
-| `PanPulseChevronController.ts` | Head-referenced off-axis Peripheral Directional Chevron when looking away (`> 24°`) from an urgent pan |
-| `PanPulseAudioController.ts` | `LowLatency` UI/step SFX + spatialized 5-second burn countdown ticks (`SpatialAudio`) |
-| `PanPulseAnchorController.ts` | Horizontal surface anchoring (`Interactable` ray hit + `WorldQueryModule` on device) & `Recenter Stove` |
-| `PanPulseMain.ts` | Orchestrator `@component` wiring lifecycle, `1.5s` gaze-dwell raycast confirm target, and frame updates |
+| `PanPulseTypes.ts` | Domain types, 4-step choreography constants (`COMPLETE` stage 4), `MM:SS` formatter |
+| `PanPulseState.ts` | Pure state machine: 45s Preheat → 90s Sear+Sync → 60s Flip&Baste → 30s Rest, `1x/8x` speed, Pause/Resume, `1x` unconfirmed-flip safety hold (`FLIP NOW! +0:XX`), Pan B / Prep / Zone C confirmations |
+| `PanPulseGeometry.ts` | Procedural real-scale meshes in cm (`buildStovetopPerimeterMesh`, `buildPanWallMesh`, `buildPanHandleMesh`, `buildChamferedJuiceGrooveMesh`, `buildDiscMesh`, `buildRingMesh`, `buildBezierRibbonMesh`, `buildFlipArrowMesh`, `buildChevronMesh`) |
+| `PanPulseSceneBuilder.ts` | Constructs the virtual `95×60 cm` stovetop stand-in, 3D Pan A (`26 cm` + `3.2 cm` flared wall + handle), 3D Pan B (`20 cm` + `3.8 cm` wall + handle), Zone C (`28×20 cm` + chamfered juice groove), 3 Prep Circles (`9 cm` at `x=12, 24, 36`, `z=13`), Flow Ribbons, 3D Flip-Arc Arrow, and SIK + `Motion.lspkg` zone targets |
+| `PanPulseThermalController.ts` | Drives `uThermalA` / `uThermalB` shader uniforms on cloned `ThermalPan.mat` instances (5-stop perceptual thermal ramp + `30°` ticks + sear contour + cooling-ember `COMPLETE`) |
+| `PanPulseDemoPillUI.ts` | UIKit 4.0 compact `21.5×8.7 cm` peripheral control bar (`Pause/Resume`, `1x / 8x Speed`, `Jump to Flip`, `Next Step` / `Cook Again ↺`, `Recenter Stove`) with Material icons |
+| `PanPulseChipsUI.ts` | UIKit 4.0 spatial rim chips & prep labels (`RoundedRectBlendMode.Normal`, `< 0.55m` proximity compaction, Step 1 `SyncCueChip` hide, Steps 1–3 `ZoneCChip` dim) |
+| `PanPulseChevronController.ts` | Head-referenced off-axis Peripheral Directional Chevron (`> 14°`, `180°` horizontal pinning, Pan A crimson / Pan B amber) + upright HUD badge (`PAN A · Xs`) |
+| `PanPulseAudioController.ts` | `OnStartEvent` `LowLatency` UI/step SFX + `SpatialAudio` (`positionEffect` + `distanceEffect` `35–350 cm`) 1 Hz burn countdown ticks |
+| `PanPulseAnchorController.ts` | Horizontal surface anchoring (`HorizontalSurfaceAnchorPlane` in Preview + `WorldQueryModule` `hitTestSession.start()/stop()` + IK raycast `SurfacePlacementReticle` on device) & `Recenter Stove` (`95 cm, -26 cm`) |
+| `PanPulseMain.ts` | Orchestrator `@component` wiring lifecycle, clockwise `0° → 360°` radial `1.5s` gaze-dwell confirm target, multi-zone interactables, and frame updates |
 
 ---
 
@@ -40,14 +40,15 @@ PanPulse 2.0 is built for **SPECS** (Lens Studio 5.25.1) using **UIKit 4.0**, **
 ## Running LEAF Integration Tests
 
 1. Open the **LEAF** panel in Lens Studio (`Window → Panels → LEAF` or via MCP `open_leaf_panel`).
-2. Run scenarios serially (`dc1-init-cleanly` through `dc7-demo-controls-speed-jump`):
+2. Run scenarios serially (`dc1-init-cleanly` through `dc8-multi-zone-interaction`):
    - `dc1-init-cleanly` — Clean initialization & required scene objects
    - `dc2-anchor-layout` — Real-scale cm positions, surface anchor tap, and IK reachability on `RecenterStoveButton`
    - `dc3-thermal-shader` — `uThermalA` shader uniform transitions across Preheat, Sear, Burn-Risk, Flip, and Rest
    - `dc4-choreography-steps` — 4-step transitions, 3D Flip-Arc Arrow show/hide, Transfer Arc, and Prep Circle schedule
-   - `dc5-look-away-chevron-audio` — Off-axis Peripheral Directional Chevron + SpatialAudio verification
+   - `dc5-look-away-chevron-audio` — Off-axis & `180°` horizontal Peripheral Directional Chevron + `SpatialAudio` (`positionEffect` & `distanceEffect`) verification
    - `dc6-proximity-compact` — `< 0.55m` rim chip compaction and step-back restoration
    - `dc7-demo-controls-speed-jump` — `1x / 8x Speed` toggle + `Jump to Flip` end-to-end completion
+   - `dc8-multi-zone-interaction` — Pause/Resume, `1x` unconfirmed-flip safety hold, Pan B / Prep Circles / Zone C taps without stove teleport, and `Cook Again ↺`
 
 ---
 

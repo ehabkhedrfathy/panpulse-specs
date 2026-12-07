@@ -8,7 +8,6 @@
     - !<own> b53dda6e-2ae9-4ea1-8b45-9ed73466e512
     - !<own> b5e7a362-0867-46d5-bd22-0f69ad684fa6
     - !<own> 5e12b907-dad9-4401-a6cd-9cabe205f59d
-    - !<own> f13d9278-268b-41f6-bfeb-a69175659fc3
     - !<own> 06dd6c7f-9317-43b8-80a7-ba2121a0a4b3
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
@@ -1453,22 +1452,6 @@
     []
   Components:
     - !<own> 62967490-d66e-4479-8829-e5c9da5b5b57
-- !<ScriptComponent/832b707f-7f25-4008-a18c-79233b8a0270>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/8363e9a6-cd83-4889-abd4-6521e394f244>
   PrefabRemaps:
     []
@@ -2553,21 +2536,6 @@
     []
   Components:
     []
-- !<SceneObject/f13d9278-268b-41f6-bfeb-a69175659fc3>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 832b707f-7f25-4008-a18c-79233b8a0270
 - !<SceneObject/f36287fd-ed56-442d-ba20-78f9ef6f3502>
   PrefabRemaps:
     []
