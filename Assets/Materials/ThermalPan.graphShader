@@ -99,13 +99,13 @@ Nodes:
             	vec3 c1 = vec3(0.08, 0.78, 0.98); // 0.25 electric cyan
             	vec3 c2 = vec3(1.00, 0.80, 0.18); // 0.50 warm gold
             	vec3 c3 = vec3(1.00, 0.44, 0.06); // 0.75 molten amber
-            	vec3 c4 = vec3(0.95, 0.12, 0.10); // 0.90 Maillard crimson
-            	vec3 c5 = vec3(1.00, 0.92, 0.62); // 1.00 hot sear core
+            	vec3 c4 = vec3(0.95, 0.12, 0.10); // 0.85 Maillard crimson
+            	vec3 c5 = vec3(1.00, 0.90, 0.60); // 1.00 hot sear core
             	if (x < 0.25) return mix(c0, c1, x / 0.25);
             	if (x < 0.50) return mix(c1, c2, (x - 0.25) / 0.25);
             	if (x < 0.75) return mix(c2, c3, (x - 0.50) / 0.25);
-            	if (x < 0.90) return mix(c3, c4, (x - 0.75) / 0.15);
-            	return mix(c4, c5, (x - 0.90) / 0.10);
+            	if (x < 0.85) return mix(c3, c4, (x - 0.75) / 0.10);
+            	return mix(c4, c5, smoothstep(0.85, 1.00, x));
             }
 
             void main()
@@ -130,9 +130,16 @@ Nodes:
 
             	float t = system.getTimeElapsed();
 
-            	// Organic oil shimmer, concentric thermal waves, and inner sear target contour
-            	float shimmer = 0.5 + 0.5 * sin(p.x * 16.0 + t * 3.8) * cos(p.y * 16.0 - t * 3.1);
-            	float ripple = 0.5 + 0.5 * sin(r * 18.0 - t * 4.2);
+            	// Smooth organic thermal convection (3 non-orthogonal low-freq waves + gentle radial swirl)
+            	float swirlAng = r * 1.35 - t * 0.55;
+            	float cs = cos(swirlAng);
+            	float sn = sin(swirlAng);
+            	vec2 sp = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
+            	float w1 = sin(dot(sp, vec2(4.1, 2.2)) + t * 2.1);
+            	float w2 = sin(dot(sp, vec2(-2.6, 4.4)) - t * 1.7);
+            	float w3 = sin(dot(sp, vec2(-3.3, -3.8)) + t * 2.4);
+            	float shimmer = 0.5 + 0.5 * ((w1 + w2 + w3) / 3.0);
+            	float ripple = 0.5 + 0.5 * sin(r * 15.0 - t * 3.4);
             	float contours = smoothstep(0.86, 0.98, abs(sin(r * 15.7079))) * 0.45;
             	float searTargetRing = exp(-pow((r - 0.54) / 0.020, 2.0));
 
@@ -162,8 +169,8 @@ Nodes:
             			centerCol = thermalRamp(0.35 + 0.38 * progress);
             			rimCol = thermalRamp(0.22 + 0.26 * progress);
             		} else if (stage < 2.5) {
-            			centerCol = thermalRamp(0.72 + 0.14 * shimmer);
-            			rimCol = thermalRamp(0.48 + 0.10 * ripple);
+            			centerCol = thermalRamp(0.72 + 0.10 * shimmer);
+            			rimCol = thermalRamp(0.48 + 0.08 * ripple);
             		} else if (stage < 3.5) {
             			centerCol = mix(thermalRamp(0.55), restTeal, 0.35 + 0.55 * progress);
             			rimCol = mix(thermalRamp(0.32), restTeal, 0.5 + 0.45 * progress);
@@ -183,8 +190,8 @@ Nodes:
             			rimCol = thermalRamp(0.38 + 0.22 * progress);
             		} else if (stage < 2.5) {
             			// Step 3 Flip & Baste: hot sear core + golden basting rim
-            			centerCol = thermalRamp(0.86 + 0.13 * shimmer);
-            			rimCol = thermalRamp(0.52 + 0.14 * ripple);
+            			centerCol = thermalRamp(0.90 + 0.06 * shimmer);
+            			rimCol = thermalRamp(0.52 + 0.10 * ripple);
             		} else if (stage < 3.5) {
             			// Step 4 Rest Off Heat: cooling down toward calm teal
             			centerCol = mix(thermalRamp(0.68 * (1.0 - progress * 0.72)), restTeal, progress * 0.85);
@@ -204,7 +211,7 @@ Nodes:
 
             	float radialHeat = mix(rimHeat, centerHeat, centerW);
             	vec3 zoneColor = mix(rimCol, centerCol, centerW);
-            	zoneColor += zoneColor * (0.14 * shimmer + 0.10 * ripple) * (0.35 + 0.65 * radialHeat);
+            	zoneColor += zoneColor * (0.07 * shimmer + 0.06 * ripple) * (0.35 + 0.65 * radialHeat);
             	zoneColor += vec3(1.0, 0.95, 0.85) * (contours * 0.12 + searTargetRing * 0.28 + burnerTicks * 0.38);
 
             	// Thin non-occluding perimeter glow boosts when leaning close (< 0.55m)

@@ -313,9 +313,9 @@ export function buildStovetopScene(
   pillObj.getTransform().setLocalRotation(quat.fromEulerAngles(-0.20, 0.24, 0))
 
   // 10. Create chip host SceneObjects & initialize UIKit chips (separated in SPECS 27 projection)
-  const panAChipRoot = createChild("PanAChipAnchor", panARoot, new vec3(2.0, 5.2, -13.5))
+  const panAChipRoot = createChild("PanAChipAnchor", panARoot, new vec3(3.5, 5.4, -13.5))
   const panBChipRoot = createChild("PanBChipAnchor", panBRoot, new vec3(0, 8.8, -10.5))
-  const syncChipRoot = createChild("SyncChipAnchor", root, new vec3(-9.5, 3.8, -13.5))
+  const syncChipRoot = createChild("SyncChipAnchor", root, new vec3(-13.5, 3.5, -13.5))
   const zoneCChipRoot = createChild("ZoneCChipAnchor", zoneCRoot, new vec3(0, 3.8, -10.5))
   const prepButterLabelRoot = createChild("PrepButterChipAnchor", root, new vec3(12, 2.2, 18.5))
   const prepGarlicLabelRoot = createChild("PrepGarlicChipAnchor", root, new vec3(24, 2.2, 18.5))
