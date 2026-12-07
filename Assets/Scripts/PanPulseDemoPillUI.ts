@@ -18,7 +18,7 @@ import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayou
 import {FlexAlign, FlexDirection, FlexJustify} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
-import {RoundedRectangle} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
+import {RoundedRectBlendMode, RoundedRectangle} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
 
 @component
 export class PanPulseDemoPillUI extends BaseScriptComponent {
@@ -63,62 +63,70 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
     this.initialized = true
 
     const root = this.getSceneObject()
-    const panelSize = new vec2(25, 9.2)
+    const panelSize = new vec2(21.5, 8.2)
     new CanvasController(root).ensure(panelSize)
+
+    const speedIcon = requireAsset("../Icons/speed.png") as Texture
+    const flipIcon = requireAsset("../Icons/skip_next.png") as Texture
+    const nextIcon = requireAsset("../Icons/arrow_forward.png") as Texture
+    const recenterIcon = requireAsset("../Icons/my_location.png") as Texture
 
     // Layer 0: Dark translucent rounded pill backing
     const bgObj = createChildSceneObjectWithParentLayer("DemoPillBacking", root)
     const bgRect = bgObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
     bgRect.size = panelSize
-    bgRect.cornerRadius = 1.4
+    bgRect.cornerRadius = 1.3
     bgRect.backgroundColor = this.backingColor
     bgRect.border = true
     bgRect.borderSize = 0.12
     bgRect.borderColor = this.borderColor
+    bgRect.blendMode = RoundedRectBlendMode.Normal
+    bgRect.cullWhenTransparent = true
+    bgRect.cullIncludesOpacity = true
     bgRect.initialize()
 
-    // Layer 1 (+Z): Flex column containing step header + 2 rows of large targetable buttons
+    // Layer 1 (+Z = +0.35): Flex column separated from backing so buttons (depth 0.25) never z-fight
     const fgObj = createChildSceneObjectWithParentLayer("DemoPillForeground", root)
-    fgObj.getTransform().setLocalPosition(new vec3(0, 0, 0.14))
+    fgObj.getTransform().setLocalPosition(new vec3(0, 0, 0.35))
 
     const col = fgObj.createComponent(FlexLayout.getTypeName()) as FlexLayout
     col.direction = FlexDirection.Column
-    col.width = 23.6
-    col.height = 8.2
+    col.width = 20.1
+    col.height = 7.4
     col.justifyContent = FlexJustify.SpaceBetween
     col.alignItems = FlexAlign.Stretch
-    col.rowGap = 0.4
+    col.rowGap = 0.35
 
     // Header row showing current step title
     const headerObj = createChildSceneObjectWithParentLayer("DemoPillHeader", fgObj)
     const headerItem = headerObj.createComponent(FlexItem.getTypeName()) as FlexItem
-    headerItem.overrideHeight = 1.5
+    headerItem.overrideHeight = 1.4
     headerItem.flexShrink = 0
     this.stepHeaderContent = addContentToElement(headerObj, {
       text: "1. Preheat & Oil Shimmer",
-      textSize: 28,
+      textSize: 36,
       textAlignment: TextAlignment.Center,
-      sizeOverride: new vec2(23.2, 1.5),
+      sizeOverride: new vec2(19.9, 1.4),
     })
     this.stepHeaderContent.useTextColorOverride = true
     this.stepHeaderContent.textColorOverride = new vec4(0.75, 0.92, 1.0, 1.0)
 
     // Row 1: 1x / 8x Speed + Jump to Flip
     const row1 = this.createButtonRow("DemoRowTop", fgObj)
-    const speedBtn = this.createPillButton("SpeedToggleButton", row1, "1x Speed", () => {
+    const speedBtn = this.createPillButton("SpeedToggleButton", row1, "1x Speed", speedIcon, () => {
       this.toggleSpeedEvent.invoke()
     })
     this.speedContent = speedBtn.content
-    this.createPillButton("JumpToFlipButton", row1, "Jump to Flip", () => {
+    this.createPillButton("JumpToFlipButton", row1, "Jump to Flip", flipIcon, () => {
       this.jumpToFlipEvent.invoke()
     })
 
     // Row 2: Next Step + Recenter Stove
     const row2 = this.createButtonRow("DemoRowBottom", fgObj)
-    this.createPillButton("NextStepButton", row2, "Next Step", () => {
+    this.createPillButton("NextStepButton", row2, "Next Step", nextIcon, () => {
       this.nextStepEvent.invoke()
     })
-    this.createPillButton("RecenterStoveButton", row2, "Recenter Stove", () => {
+    this.createPillButton("RecenterStoveButton", row2, "Recenter Stove", recenterIcon, () => {
       this.recenterStoveEvent.invoke()
     })
 
@@ -130,16 +138,16 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
   private createButtonRow(name: string, parent: SceneObject): SceneObject {
     const rowObj = createChildSceneObjectWithParentLayer(name, parent)
     const rowItem = rowObj.createComponent(FlexItem.getTypeName()) as FlexItem
-    rowItem.overrideHeight = 3.0
+    rowItem.overrideHeight = 2.7
     rowItem.flexShrink = 0
 
     const row = rowObj.createComponent(FlexLayout.getTypeName()) as FlexLayout
     row.direction = FlexDirection.Row
-    row.width = 23.6
-    row.height = 3.0
+    row.width = 20.1
+    row.height = 2.7
     row.justifyContent = FlexJustify.SpaceBetween
     row.alignItems = FlexAlign.Center
-    row.columnGap = 0.6
+    row.columnGap = 0.5
     return rowObj
   }
 
@@ -147,25 +155,30 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
     name: string,
     parent: SceneObject,
     label: string,
+    icon: Texture,
     onTap: () => void
   ): {button: Button; content: ElementContent} {
+    const btnWidth = 9.8
+    const btnHeight = 2.7
     const btnObj = createChildSceneObjectWithParentLayer(name, parent)
     const item = btnObj.createComponent(FlexItem.getTypeName()) as FlexItem
-    item.overrideWidth = 11.4
-    item.overrideHeight = 3.0
+    item.overrideWidth = btnWidth
+    item.overrideHeight = btnHeight
     item.flexShrink = 0
 
     const button = btnObj.createComponent(Button.getTypeName()) as Button
     button.setVariant({theme: "System3", shape: "Capsule", style: "Secondary"})
-    button.size = new vec3(11.4, 3.0, 1.0)
+    button.size = new vec3(btnWidth, btnHeight, 0.25)
     button.initialize()
 
     const content = addContentToElement(btnObj, {
       text: label,
-      textSize: 28,
+      leadingIcon: icon,
+      textSize: 36,
       textAlignment: TextAlignment.Center,
-      sizeOverride: new vec2(10.8, 2.6),
+      sizeOverride: new vec2(btnWidth - 0.5, btnHeight - 0.2),
     })
+    content.leadingIconSize = 1.6
     content.useTextColorOverride = true
     content.textColorOverride = new vec4(0.96, 0.98, 1.0, 1.0)
 

@@ -2,12 +2,26 @@
 
 > **Project:** PanPulse 2.0 — Spatial Thermal & Multi-Burner Conductor (SPECS)
 > **Brief:** [design-brief.md](../devpost/design-brief.md)
-> **Active Branch:** `feat/PP-101-panpulse-core`
+> **Active Branch:** `feat/PP-201-fov-uikit-typography`
 > **Target Platform:** Spectacles (Lens Studio 5.25.1, UIKit 4.0.0, InteractionKit 4.0.0, LEAF 4.0.1)
 
 ---
 
-## Epic: `PP-100` — PanPulse 2.0 Multi-Burner Spatial Cooking Conductor
+## Epic: `PP-200` — Hackathon Judging & SPECS 27 Polish (Design, Readability, Interactivity & Device Readiness)
+
+**Goal:** Elevate PanPulse 2.0 from a functional prototype to a top-tier SPECS hackathon submission while keeping `devpost/design-brief.md` scope-pure and preserving all `DC1`–`DC7` LEAF compatibility plus adding `DC8`.
+
+| Key | Type | Title | Scope / Verification | Status | Branch |
+| --- | --- | --- | --- | --- | --- |
+| `PP-201` | Story | Waveguide FOV Framing, UIKit 4.0 BlendMode, Z-Separation & Typography | `RoundedRectBlendMode.Normal`, Z+0.35, `(0,-26,-95)`, Pill `21.5×8.2` + Icons, Prep `12/24/36` | `DONE` | `feat/PP-201-fov-uikit-typography` |
+| `PP-202` | Story | 3D Cookware Silhouettes, Perceptual Thermal Shader, Flow Ribbons & Radial Gaze Ring | Explicit `setRenderOrder`, 3D pan walls/handles, 5-stop thermal ramp, flow shader, 0→360° gaze ring | `TODO` | — |
+| `PP-203` | Story | Real-Cooking Safety Gates, Multi-Zone Interactivity & Pause / Cook Again | Unconfirmed-flip urgency hold, Pause/Resume, Cook Again, Pan B / Prep / Zone C SIK + Motion + `DC8` | `TODO` | — |
+| `PP-204` | Story | Real-SPECS Device Readiness (`WorldQueryModule`, `SpatialAudio`, `180°` Chevron) | `hitTestSession.start/stop`, IK raycast reticle, `positionEffect` + `distanceEffect`, `180°` chevron + HUD | `TODO` | — |
+| `PP-205` | Story | Scene Hygiene, Metadata, Root `README.md`, Workbook & Merge to `main` | Clean orphan mats, `panpulse-specs.esproj`, Lens Icon, strip `AiPreviewAgent`, `README.md`, 8/8 LEAF | `TODO` | — |
+
+---
+
+## Epic: `PP-100` — PanPulse 2.0 Multi-Burner Spatial Cooking Conductor (Merged to `main`)
 
 **Goal:** Deliver the complete SPECS AR experience defined in `devpost/design-brief.md` with clean basic flow first, followed by full thermal shader, proximity decluttering, peripheral chevron, spatial audio, and automated LEAF test verification for every done criterion.
 
@@ -52,3 +66,4 @@
 - **2026-12-07 05:52:** Visually inspected Interactive Preview and refined `DemoPillRoot` / chip spacing for SPECS FOV.
 - **2026-12-07 06:07:** Ran all 7 LEAF scenarios serially in Preview after final edit — **7/7 succeeded** (`dc1-init-cleanly` through `dc7-demo-controls-speed-jump`).
 - **2026-12-07 06:10:** Added [PANPULSE_2_GUIDE.md](PANPULSE_2_GUIDE.md) and finalized branch push.
+- **2026-12-07 08:46:** Completed `PP-201` on `feat/PP-201-fov-uikit-typography`: added `RoundedRectBlendMode.Normal` + transparent culling, separated `DemoPillForeground` (`+0.35 cm`, button depth `0.25 cm`), reframed `StovetopRoot` to `(0,-26,-95)` and `DemoPillRoot` (`21.5×8.2 cm`) to `(-13.5, 2.2, 13)` (`yRot=+0.26 rad`) after `SPECS 27` preview inspection showed `(-17, 5.5, 13)` clipped the left `2.5 cm` icons and overlapped Pan B's lower rim; shifted Prep circles to `x=12, 24, 36`, `z=13`; upgraded chip/pill typography (`42/38/36`) and imported Material icons via `IconSelector`. Verified `DC1` + `DC2` `succeeded`.
