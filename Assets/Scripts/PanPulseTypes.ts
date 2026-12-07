@@ -34,7 +34,11 @@ export interface CookingSnapshot {
   stepDurationSec: number
   stepProgress: number
   speedMultiplier: number
+  isPaused: boolean
+  overdueFlipSec: number
   flipConfirmed: boolean
+  panBConfirmed: boolean
+  zoneCConfirmed: boolean
   panAChipText: string
   panBChipText: string
   syncCueText: string

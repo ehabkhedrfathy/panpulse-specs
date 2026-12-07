@@ -8,6 +8,7 @@ import {DC4_ChoreographyStepsScenario} from "./DC4_ChoreographyStepsScenario"
 import {DC5_LookAwayChevronAudioScenario} from "./DC5_LookAwayChevronAudioScenario"
 import {DC6_ProximityCompactScenario} from "./DC6_ProximityCompactScenario"
 import {DC7_DemoControlsSpeedJumpScenario} from "./DC7_DemoControlsSpeedJumpScenario"
+import {DC8_MultiZoneInteractionScenario} from "./DC8_MultiZoneInteractionScenario"
 
 @component
 export class LeafIndex extends BaseScriptComponent {
@@ -40,6 +41,10 @@ export class LeafIndex extends BaseScriptComponent {
     {
       id: "dc7-demo-controls-speed-jump",
       typename: DC7_DemoControlsSpeedJumpScenario.getTypeName(),
+    },
+    {
+      id: "dc8-multi-zone-interaction",
+      typename: DC8_MultiZoneInteractionScenario.getTypeName(),
     },
   ]
 }

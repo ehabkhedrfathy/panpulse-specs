@@ -27,14 +27,41 @@ export class PanPulseState {
   private stepIndex: number = 0
   private timeRemainingSec: number = COOKING_STEPS[0].durationSec
   private speedMultiplier: number = 1
+  private isPaused: boolean = false
   private flipConfirmed: boolean = false
+  private overdueFlipSec: number = 0
+  private panBConfirmed: boolean = false
+  private zoneCConfirmed: boolean = false
+  private prepDoneOverrides: Record<PrepItemId, boolean> = {
+    butter: false,
+    garlic: false,
+    thyme: false,
+  }
   private pulseClock: number = 0
 
   public reset(): void {
     this.stepIndex = 0
     this.timeRemainingSec = COOKING_STEPS[0].durationSec
+    this.isPaused = false
     this.flipConfirmed = false
+    this.overdueFlipSec = 0
+    this.panBConfirmed = false
+    this.zoneCConfirmed = false
+    this.prepDoneOverrides = {butter: false, garlic: false, thyme: false}
     this.pulseClock = 0
+  }
+
+  public getIsPaused(): boolean {
+    return this.isPaused
+  }
+
+  public togglePause(): boolean {
+    this.isPaused = !this.isPaused
+    return this.isPaused
+  }
+
+  public setPaused(paused: boolean): void {
+    this.isPaused = paused
   }
 
   public getSpeedMultiplier(): number {
@@ -66,7 +93,11 @@ export class PanPulseState {
   public jumpToFlip(): void {
     this.stepIndex = 1 // SEAR_SYNC
     this.timeRemainingSec = 8.0
+    this.isPaused = false
     this.flipConfirmed = false
+    this.overdueFlipSec = 0
+    this.panBConfirmed = false
+    this.zoneCConfirmed = false
   }
 
   /**
@@ -80,6 +111,44 @@ export class PanPulseState {
     this.stepIndex += 1
     this.timeRemainingSec = COOKING_STEPS[this.stepIndex].durationSec
     this.flipConfirmed = false
+    this.overdueFlipSec = 0
+    const nextId = COOKING_STEPS[this.stepIndex].id
+    if (nextId === "PREHEAT" || nextId === "REST_ZONE_C") {
+      this.zoneCConfirmed = false
+    }
+  }
+
+  /**
+   * Confirms Pan B garlic-butter drop early during Step 2 (SEAR_SYNC).
+   */
+  public confirmPanB(): boolean {
+    if (this.getStepId() === "SEAR_SYNC" && !this.panBConfirmed) {
+      this.panBConfirmed = true
+      return true
+    }
+    return false
+  }
+
+  /**
+   * Checks off a counter prep circle (`butter`, `garlic`, `thyme`).
+   */
+  public confirmPrepItem(item: PrepItemId): boolean {
+    if (!this.prepDoneOverrides[item]) {
+      this.prepDoneOverrides[item] = true
+      return true
+    }
+    return false
+  }
+
+  /**
+   * Confirms steak transfer onto Zone C rest board during Step 4 (REST_ZONE_C).
+   */
+  public confirmZoneC(): boolean {
+    if (this.getStepId() === "REST_ZONE_C" && !this.zoneCConfirmed) {
+      this.zoneCConfirmed = true
+      return true
+    }
+    return false
   }
 
   /**
@@ -91,28 +160,45 @@ export class PanPulseState {
     const stepId = this.getStepId()
     if (stepId === "FLIP_BASTE" && !this.flipConfirmed) {
       this.flipConfirmed = true
+      this.overdueFlipSec = 0
       return {action: "flip_confirmed"}
     }
     this.nextStep()
     return {action: "step_advanced"}
   }
 
-  public tick(dtSec: number): boolean {
-    if (dtSec <= 0) {
-      return false
+  public tickWithReason(dtSec: number): {stepChanged: boolean; suppressCompleteChime: boolean} {
+    if (dtSec <= 0 || this.isPaused) {
+      return {stepChanged: false, suppressCompleteChime: false}
     }
     this.pulseClock += dtSec
     const def = COOKING_STEPS[this.stepIndex]
     if (def.durationSec <= 0) {
-      return false
+      return {stepChanged: false, suppressCompleteChime: false}
     }
 
+    // Real-cooking safety gate: at 1x speed in FLIP_BASTE before flip confirmation,
+    // hold the 60s baste & prep schedule countdown and increment overdueFlipSec
+    // so burn-risk, chevron, and spatial audio ticks stay active until confirmed.
+    // 8x speed auto-flows cleanly for accelerated demos & DC7.
+    if (def.id === "FLIP_BASTE" && !this.flipConfirmed && this.speedMultiplier === 1) {
+      this.overdueFlipSec += dtSec
+      return {stepChanged: false, suppressCompleteChime: false}
+    }
+
+    const prevId = def.id
     this.timeRemainingSec -= dtSec * this.speedMultiplier
     if (this.timeRemainingSec <= 0) {
       this.nextStep()
-      return true
+      const nextId = COOKING_STEPS[this.stepIndex].id
+      const suppressCompleteChime = prevId === "SEAR_SYNC" && nextId === "FLIP_BASTE"
+      return {stepChanged: true, suppressCompleteChime}
     }
-    return false
+    return {stepChanged: false, suppressCompleteChime: false}
+  }
+
+  public tick(dtSec: number): boolean {
+    return this.tickWithReason(dtSec).stepChanged
   }
 
   public getSnapshot(): CookingSnapshot {
@@ -178,20 +264,20 @@ export class PanPulseState {
       panAThermal.rimHeat = 0.62
 
       // Pan B aromatics garlic-drop sync window
-      if (remaining > GARLIC_DROP_END_REMAINING_SEC) {
+      if (this.panBConfirmed || remaining <= GARLIC_DROP_END_REMAINING_SEC) {
+        syncCueText = "Garlic sizzling · Ready to flip"
+        panBChipText = "SIZZLE ✓"
+        prepStates.butter = "pulse"
+      } else {
         const dropSec = Math.ceil(remaining - GARLIC_DROP_END_REMAINING_SEC)
         syncCueText = `Drop garlic in ${dropSec}s`
         panBChipText = `GARLIC ${dropSec}s`
         if (dropSec < URGENCY_WINDOW_SEC) {
           urgentBurner = "panB"
           urgentSecondsRemaining = remaining - GARLIC_DROP_END_REMAINING_SEC
-          panBThermal.burnRisk = (URGENCY_WINDOW_SEC - dropSec) / URGENCY_WINDOW_SEC * 0.45
+          panBThermal.burnRisk = ((URGENCY_WINDOW_SEC - dropSec) / URGENCY_WINDOW_SEC) * 0.45
           panBThermal.pulseBoost = pulseWave
         }
-      } else {
-        syncCueText = "Garlic sizzling · Ready to flip"
-        panBChipText = "SIZZLE ✓"
-        prepStates.butter = "pulse"
       }
 
       // Pan A sear-to-burn urgency (< 10s remaining)
@@ -212,7 +298,16 @@ export class PanPulseState {
       showSyncRibbon = true
       syncRibbonHighlight = 0.7
       showFlipArrow = !this.flipConfirmed
-      panAChipText = this.flipConfirmed ? `BASTE ${formatMmSs(remaining)}` : "FLIP!"
+      const overdueActive = !this.flipConfirmed && (this.overdueFlipSec > 0 || this.speedMultiplier === 1)
+      if (!this.flipConfirmed && this.speedMultiplier === 1) {
+        const elapsedFloor = Math.floor(this.overdueFlipSec)
+        const mins = Math.floor(elapsedFloor / 60)
+        const secs = elapsedFloor % 60
+        const secStr = secs < 10 ? `0${secs}` : `${secs}`
+        panAChipText = `FLIP NOW! +${mins}:${secStr}`
+      } else {
+        panAChipText = this.flipConfirmed ? `BASTE ${formatMmSs(remaining)}` : "FLIP!"
+      }
       panBChipText = "SIMMER SAUCE"
       syncCueText = this.flipConfirmed ? "Baste butter & herbs" : "Flip steak now"
 
@@ -231,8 +326,13 @@ export class PanPulseState {
         prepStates.thyme = "pulse"
       }
 
-      if (remaining < URGENCY_WINDOW_SEC) {
-        panAThermal.burnRisk = (URGENCY_WINDOW_SEC - remaining) / URGENCY_WINDOW_SEC * 0.75
+      if (overdueActive) {
+        panAThermal.burnRisk = 0.9
+        panAThermal.pulseBoost = pulseWave
+        urgentBurner = "panA"
+        urgentSecondsRemaining = 1.0
+      } else if (remaining < URGENCY_WINDOW_SEC) {
+        panAThermal.burnRisk = ((URGENCY_WINDOW_SEC - remaining) / URGENCY_WINDOW_SEC) * 0.75
         panAThermal.pulseBoost = pulseWave
         urgentBurner = "panA"
         urgentSecondsRemaining = remaining
@@ -243,10 +343,10 @@ export class PanPulseState {
       panBThermal.centerHeat = 0.78
       panBThermal.rimHeat = 0.58
     } else if (def.id === "REST_ZONE_C") {
-      panAChipText = "REST →"
+      panAChipText = this.zoneCConfirmed ? "TRANSFERRED ✓" : "REST →"
       panBChipText = `REDUCE ${formatMmSs(remaining)}`
-      syncCueText = "Move steak → Zone C"
-      zoneCChipText = `RESTING ${formatMmSs(remaining)}`
+      syncCueText = this.zoneCConfirmed ? "Resting on Zone C" : "Move steak → Zone C"
+      zoneCChipText = this.zoneCConfirmed ? `RESTING ✓ ${formatMmSs(remaining)}` : `RESTING ${formatMmSs(remaining)}`
       showSyncRibbon = true
       syncRibbonHighlight = 0.55
       showTransferArc = true
@@ -273,6 +373,10 @@ export class PanPulseState {
       panBThermal.rimHeat = 0.25
     }
 
+    if (this.prepDoneOverrides.butter) prepStates.butter = "done"
+    if (this.prepDoneOverrides.garlic) prepStates.garlic = "done"
+    if (this.prepDoneOverrides.thyme) prepStates.thyme = "done"
+
     return {
       stepIndex: this.stepIndex,
       stepId: def.id,
@@ -281,7 +385,11 @@ export class PanPulseState {
       stepDurationSec: duration,
       stepProgress: progress,
       speedMultiplier: this.speedMultiplier,
+      isPaused: this.isPaused,
+      overdueFlipSec: this.overdueFlipSec,
       flipConfirmed: this.flipConfirmed,
+      panBConfirmed: this.panBConfirmed,
+      zoneCConfirmed: this.zoneCConfirmed,
       panAChipText,
       panBChipText,
       syncCueText,

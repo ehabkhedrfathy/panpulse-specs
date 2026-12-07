@@ -39,6 +39,7 @@ export class PanPulseAudioController extends BaseScriptComponent {
   private burnTickAudio: AudioComponent | null = null
   private burnEmitterObj: SceneObject | null = null
   private lastTickSecond: number = -1
+  private overdueTickTimer: number = 0
 
   onAwake(): void {
     const clickTrack = requireAsset("../GeneratedSFX/UiClick.wav") as AudioTrackAsset
@@ -107,15 +108,42 @@ export class PanPulseAudioController extends BaseScriptComponent {
   public updateBurnTick(
     urgentWorldPos: vec3 | null,
     secondsRemaining: number,
-    isLookingAway: boolean
+    isLookingAway: boolean,
+    dtSec: number = 0,
+    isOverdue: boolean = false
   ): boolean {
     if (!urgentWorldPos || !isLookingAway || secondsRemaining > 5.0 || secondsRemaining <= 0) {
       this.lastTickSecond = -1
+      this.overdueTickTimer = 0
       return false
     }
 
     if (this.burnEmitterObj && !isNull(this.burnEmitterObj)) {
       this.burnEmitterObj.getTransform().setWorldPosition(urgentWorldPos)
+    }
+
+    if (isOverdue) {
+      let shouldTick = false
+      if (this.lastTickSecond !== -99) {
+        this.lastTickSecond = -99
+        this.overdueTickTimer = 0
+        shouldTick = true
+      } else {
+        this.overdueTickTimer += Math.max(0, dtSec)
+        if (this.overdueTickTimer >= 1.0) {
+          this.overdueTickTimer -= 1.0
+          shouldTick = true
+        }
+      }
+      if (shouldTick && this.burnTickAudio && !isNull(this.burnTickAudio)) {
+        this.burnTickAudio.volume = this.tickVolume
+        if (this.burnTickAudio.spatialAudio) {
+          this.burnTickAudio.spatialAudio.enabled = this.enableSpatialAudio
+        }
+        this.burnTickAudio.play(1)
+        return true
+      }
+      return false
     }
 
     const currentSec = Math.ceil(secondsRemaining)

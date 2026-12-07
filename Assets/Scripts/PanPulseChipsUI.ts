@@ -214,16 +214,22 @@ export class PanPulseChipsUI extends BaseScriptComponent {
       this.faceCamera(this.zoneCChip.root, cameraPos)
     }
 
-    this.updatePrepChip(this.prepButterChip, snap.prepStates.butter, cameraPos)
-    this.updatePrepChip(this.prepGarlicChip, snap.prepStates.garlic, cameraPos)
-    this.updatePrepChip(this.prepThymeChip, snap.prepStates.thyme, cameraPos)
+    this.updatePrepChip(this.prepButterChip, "Butter", snap.prepStates.butter, cameraPos)
+    this.updatePrepChip(this.prepGarlicChip, "Garlic", snap.prepStates.garlic, cameraPos)
+    this.updatePrepChip(this.prepThymeChip, "Thyme", snap.prepStates.thyme, cameraPos)
   }
 
-  private updatePrepChip(chip: ChipHandle | null, state: string, cameraPos: vec3): void {
+  private updatePrepChip(
+    chip: ChipHandle | null,
+    baseLabel: string,
+    state: string,
+    cameraPos: vec3
+  ): void {
     if (!chip) {
       return
     }
-    const alpha = state === "pulse" ? 1.0 : state === "done" ? 0.35 : 0.65
+    chip.content.text = state === "done" ? `${baseLabel} ✓` : baseLabel
+    const alpha = state === "pulse" ? 1.0 : state === "done" ? 0.38 : 0.65
     chip.backing.opacity = alpha
     chip.content.opacity = alpha
     this.faceCamera(chip.root, cameraPos)

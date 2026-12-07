@@ -138,6 +138,46 @@ export class PanPulseMain extends BaseScriptComponent {
       print(`PanPulse2: Pan A confirm target pinched (${res.action})`)
     })
 
+    this.handles.panBConfirmInteractable.onTriggerEnd.add(() => {
+      if (this.state.confirmPanB()) {
+        this.audioController.playClick()
+        this.pushSnapshot(0)
+        print("PanPulse2: Pan B garlic drop confirmed")
+      }
+    })
+
+    this.handles.prepButterInteractable.onTriggerEnd.add(() => {
+      if (this.state.confirmPrepItem("butter")) {
+        this.audioController.playClick()
+        this.pushSnapshot(0)
+        print("PanPulse2: Prep Butter checked off")
+      }
+    })
+
+    this.handles.prepGarlicInteractable.onTriggerEnd.add(() => {
+      if (this.state.confirmPrepItem("garlic")) {
+        this.audioController.playClick()
+        this.pushSnapshot(0)
+        print("PanPulse2: Prep Garlic checked off")
+      }
+    })
+
+    this.handles.prepThymeInteractable.onTriggerEnd.add(() => {
+      if (this.state.confirmPrepItem("thyme")) {
+        this.audioController.playClick()
+        this.pushSnapshot(0)
+        print("PanPulse2: Prep Thyme checked off")
+      }
+    })
+
+    this.handles.zoneCConfirmInteractable.onTriggerEnd.add(() => {
+      if (this.state.confirmZoneC()) {
+        this.audioController.playStepComplete()
+        this.pushSnapshot(0)
+        print("PanPulse2: Zone C transfer confirmed")
+      }
+    })
+
     this.chevronController.initVisual(this.cameraObject, this.unlitBaseMaterial)
     this.anchorController.initAnchor(
       this.stovetopRoot,
@@ -175,6 +215,14 @@ export class PanPulseMain extends BaseScriptComponent {
       print("PanPulse2: Stovetop recentered")
     })
 
+    this.demoPillUI.onTogglePause.add(() => {
+      const paused = this.state.togglePause()
+      this.demoPillUI.setPaused(paused)
+      this.audioController.playClick()
+      this.pushSnapshot(0)
+      print(`PanPulse2: Cooking ${paused ? "paused" : "resumed"}`)
+    })
+
     if (this.debugColliders) {
       this.setColliderDebugAll(this.getSceneObject(), true)
     }
@@ -188,8 +236,8 @@ export class PanPulseMain extends BaseScriptComponent {
       return
     }
     this.animTime += dt
-    const stepChanged = this.state.tick(dt)
-    if (stepChanged) {
+    const tickRes = this.state.tickWithReason(dt)
+    if (tickRes.stepChanged && !tickRes.suppressCompleteChime) {
       this.audioController.playStepComplete()
     }
     this.updateGazeDwell(dt)
@@ -272,6 +320,8 @@ export class PanPulseMain extends BaseScriptComponent {
       this.lastStepIndex = snap.stepIndex
       this.demoPillUI.setStepLabel(snap.stepTitle)
       this.demoPillUI.setSpeedMultiplier(snap.speedMultiplier)
+      this.demoPillUI.setPaused(snap.isPaused)
+      this.demoPillUI.setIsComplete(snap.stepId === "COMPLETE")
     }
 
     const pulse = 0.5 + 0.5 * Math.sin(this.animTime * 4.0)
@@ -320,7 +370,14 @@ export class PanPulseMain extends BaseScriptComponent {
       urgentPos,
       snap.urgentSecondsRemaining
     )
-    this.audioController.updateBurnTick(urgentPos, snap.urgentSecondsRemaining, lookingAway)
+    const isOverdueFlip = snap.stepId === "FLIP_BASTE" && !snap.flipConfirmed && snap.urgentBurner === "panA"
+    this.audioController.updateBurnTick(
+      urgentPos,
+      snap.urgentSecondsRemaining,
+      lookingAway,
+      dt,
+      isOverdueFlip
+    )
   }
 
   private applyPrepCircleVisual(mat: Material, state: PrepCueState, baseColor: vec4): void {
