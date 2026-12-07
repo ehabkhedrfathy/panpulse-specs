@@ -6,6 +6,11 @@
  * their gaze away from that pan. Never blocks the center of vision.
  */
 
+import {ElementContent, TextAlignment} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
+import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
+import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
+import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+import {RoundedRectBlendMode, RoundedRectangle} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
 import {buildChevronMesh, cloneMaterial} from "./PanPulseGeometry"
 import {UrgentBurner} from "./PanPulseTypes"
 
@@ -34,6 +39,9 @@ export class PanPulseChevronController extends BaseScriptComponent {
 
   private chevronObj: SceneObject | null = null
   private chevronMat: Material | null = null
+  private badgeObj: SceneObject | null = null
+  private badgeBacking: RoundedRectangle | null = null
+  private badgeContent: ElementContent | null = null
   private visible: boolean = false
   private currentTarget: UrgentBurner = "none"
   private pulseTime: number = 0
@@ -41,17 +49,52 @@ export class PanPulseChevronController extends BaseScriptComponent {
   public initVisual(cameraObj: SceneObject, baseUnlitMat: Material): void {
     this.chevronObj = global.scene.createSceneObject("PeripheralDirectionalChevron")
     this.chevronObj.setParent(cameraObj)
+    this.chevronObj.layer = cameraObj.layer
     this.chevronObj.getTransform().setLocalPosition(new vec3(this.hudEdgeRadiusCm, 0, -this.hudDepthCm))
 
     const rmv = this.chevronObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     rmv.mesh = buildChevronMesh(2.8)
-    this.chevronMat = cloneMaterial(baseUnlitMat, new vec4(1.0, 0.3, 0.14, 0.95))
+    this.chevronMat = cloneMaterial(baseUnlitMat, new vec4(1.0, 0.2, 0.16, 0.95))
     this.chevronMat.mainPass.depthTest = false
     rmv.clearMaterials()
     rmv.addMaterial(this.chevronMat)
     rmv.setRenderOrder(500)
 
     this.chevronObj.enabled = false
+
+    // Upright compact HUD badge (`PAN A · 4s` / `PAN B · 6s`)
+    this.badgeObj = global.scene.createSceneObject("PeripheralChevronBadge")
+    this.badgeObj.setParent(cameraObj)
+    this.badgeObj.layer = cameraObj.layer
+    const badgeSize = new vec2(10.6, 2.5)
+    new CanvasController(this.badgeObj).ensure(badgeSize)
+
+    const bgObj = createChildSceneObjectWithParentLayer("ChevronBadgeBg", this.badgeObj)
+    const rect = bgObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
+    rect.size = badgeSize
+    rect.cornerRadius = 1.15
+    rect.backgroundColor = new vec4(0.05, 0.07, 0.11, 0.9)
+    rect.border = true
+    rect.borderSize = 0.1
+    rect.borderColor = new vec4(1.0, 0.2, 0.16, 0.95)
+    rect.blendMode = RoundedRectBlendMode.Normal
+    rect.cullWhenTransparent = true
+    rect.cullIncludesOpacity = true
+    rect.initialize()
+    this.badgeBacking = rect
+
+    const fgObj = createChildSceneObjectWithParentLayer("ChevronBadgeLabel", this.badgeObj)
+    fgObj.getTransform().setLocalPosition(new vec3(0, 0, 0.2))
+    this.badgeContent = addContentToElement(fgObj, {
+      text: "PAN A · 5s",
+      textSize: 32,
+      textAlignment: TextAlignment.Center,
+      sizeOverride: new vec2(9.8, 2.1),
+    })
+    this.badgeContent.useTextColorOverride = true
+    this.badgeContent.textColorOverride = new vec4(0.98, 0.99, 1.0, 1.0)
+
+    this.badgeObj.enabled = false
     this.visible = false
   }
 
@@ -73,10 +116,6 @@ export class PanPulseChevronController extends BaseScriptComponent {
 
     const camT = cameraObj.getTransform()
     const camPos = camT.getWorldPosition()
-    // In Lens Studio Camera faces -Z (camT.forward points +Z or -Z depending on convention;
-    // camT.back is -Z in LS world space when identity, wait: let's compute via worldTransform!).
-    // In Lens Studio StudioLib: Transform.forward is +Z, Transform.back is -Z!
-    // Camera looks down -Z (camT.back)! Let's double-check with dot against -Z local:
     const lookDir = camT.back.normalize()
     const toTarget = urgentWorldPos.sub(camPos)
     const dist = toTarget.length
@@ -99,11 +138,21 @@ export class PanPulseChevronController extends BaseScriptComponent {
     const projX = dirNorm.dot(rightVec)
     const projY = dirNorm.dot(upVec)
 
-    let dir2D = new vec2(projX, projY)
-    if (dir2D.length < 0.001) {
-      dir2D = new vec2(1, 0)
+    let dir2D: vec2
+    if (cosAngle < 0) {
+      // Target is > 90 deg behind camera: pin horizontally left/right so 180 deg turn-around
+      // never directs the user straight down at the floor.
+      const signX = projX >= 0 ? 1.0 : -1.0
+      const horizX = signX * Math.max(0.9, Math.abs(projX))
+      const clampedY = Math.max(-0.2, Math.min(0.2, projY * 0.3))
+      dir2D = new vec2(horizX, clampedY).normalize()
     } else {
-      dir2D = dir2D.normalize()
+      dir2D = new vec2(projX, projY)
+      if (dir2D.length < 0.001) {
+        dir2D = new vec2(1, 0)
+      } else {
+        dir2D = dir2D.normalize()
+      }
     }
 
     this.pulseTime += dt
@@ -116,11 +165,30 @@ export class PanPulseChevronController extends BaseScriptComponent {
     this.chevronObj.getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, angleRad))
     this.chevronObj.getTransform().setLocalScale(new vec3(pulseScale, pulseScale, 1))
 
+    // Color-code Pan A (crimson) vs Pan B (amber)
+    const flash = 0.65 + 0.35 * Math.sin(this.pulseTime * 12.0)
+    const baseCol =
+      urgentBurner === "panA"
+        ? new vec4(1.0, 0.18, 0.16, 0.85 + 0.15 * flash)
+        : new vec4(1.0, 0.72, 0.16, 0.85 + 0.15 * flash)
+
     if (this.chevronMat) {
-      const urgRatio = Math.max(0, Math.min(1, (10 - urgentSecondsRemaining) / 10))
-      const flash = 0.65 + 0.35 * Math.sin(this.pulseTime * 12.0)
-      const col = new vec4(1.0, 0.45 - 0.3 * urgRatio, 0.12, 0.85 + 0.15 * flash)
-      this.chevronMat.mainPass.baseColor = col
+      this.chevronMat.mainPass.baseColor = baseCol
+    }
+
+    if (this.badgeObj && !isNull(this.badgeObj)) {
+      const secDisp = Math.max(1, Math.ceil(urgentSecondsRemaining))
+      const panTag = urgentBurner === "panA" ? "PAN A" : "PAN B"
+      if (this.badgeContent) {
+        this.badgeContent.text = `${panTag} · ${secDisp}s`
+      }
+      if (this.badgeBacking) {
+        this.badgeBacking.borderColor = baseCol
+      }
+      this.badgeObj.getTransform().setLocalPosition(
+        new vec3(localPos.x * 0.68, localPos.y * 0.72 - 2.6, -this.hudDepthCm)
+      )
+      this.badgeObj.enabled = true
     }
 
     this.chevronObj.enabled = true
@@ -133,6 +201,9 @@ export class PanPulseChevronController extends BaseScriptComponent {
     if (this.chevronObj && !isNull(this.chevronObj)) {
       this.chevronObj.enabled = false
     }
+    if (this.badgeObj && !isNull(this.badgeObj)) {
+      this.badgeObj.enabled = false
+    }
     this.visible = false
     this.currentTarget = "none"
   }
@@ -143,5 +214,16 @@ export class PanPulseChevronController extends BaseScriptComponent {
 
   public getTargetBurner(): UrgentBurner {
     return this.currentTarget
+  }
+
+  public getChevronLocalPosition(): vec3 {
+    if (!this.chevronObj || isNull(this.chevronObj)) {
+      return vec3.zero()
+    }
+    return this.chevronObj.getTransform().getLocalPosition()
+  }
+
+  public getBadgeText(): string {
+    return this.badgeContent ? this.badgeContent.text : ""
   }
 }

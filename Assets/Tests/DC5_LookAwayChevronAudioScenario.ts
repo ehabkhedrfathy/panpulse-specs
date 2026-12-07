@@ -36,9 +36,18 @@ export class DC5_LookAwayChevronAudioScenario extends Scenario {
       const audioComp = audioEmitter.getComponent("Component.AudioComponent") as AudioComponent
       expect(audioComp).not.toBeNull()
       expect(audioComp.spatialAudio.enabled).toBe(true)
+      expect(audioComp.spatialAudio.positionEffect.enabled).toBe(true)
+      expect(audioComp.spatialAudio.distanceEffect.enabled).toBe(true)
+
+      // 180 deg turn-around -> chevron pins horizontally left/right (never straight down)
+      camT.setWorldRotation(quat.fromEulerAngles(0, Math.PI, 0))
+      await sleep(400)
+      expect(main.isChevronVisible()).toBe(true)
+      const chevronPos = main.getChevronController().getChevronLocalPosition()
+      expect(Math.abs(chevronPos.x)).toBeGreaterThan(Math.abs(chevronPos.y) * 2.0)
 
       // Look directly back at Pan A -> Peripheral Directional Chevron hides
-      camT.setWorldRotation(quat.fromEulerAngles(-0.38, 0, 0))
+      camT.setWorldRotation(quat.fromEulerAngles(-0.27, 0, 0))
       await sleep(400)
       expect(main.isChevronVisible()).toBe(false)
     } finally {

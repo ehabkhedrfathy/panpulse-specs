@@ -40,8 +40,20 @@ export class PanPulseAudioController extends BaseScriptComponent {
   private burnEmitterObj: SceneObject | null = null
   private lastTickSecond: number = -1
   private overdueTickTimer: number = 0
+  private audioInitialized: boolean = false
 
   onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => {
+      this.setupAudio()
+    })
+  }
+
+  private setupAudio(): void {
+    if (this.audioInitialized) {
+      return
+    }
+    this.audioInitialized = true
+
     const clickTrack = requireAsset("../GeneratedSFX/UiClick.wav") as AudioTrackAsset
     const lockTrack = requireAsset("../GeneratedSFX/GazeLock.wav") as AudioTrackAsset
     const stepTrack = requireAsset("../GeneratedSFX/StepComplete.wav") as AudioTrackAsset
@@ -57,9 +69,18 @@ export class PanPulseAudioController extends BaseScriptComponent {
     this.burnTickAudio.audioTrack = tickTrack
     this.burnTickAudio.volume = this.tickVolume
     this.burnTickAudio.playbackMode = Audio.PlaybackMode.LowLatency
-    if (this.burnTickAudio.spatialAudio) {
-      this.burnTickAudio.spatialAudio.enabled = this.enableSpatialAudio
+    this.configureSpatialAudio(this.burnTickAudio, this.enableSpatialAudio)
+  }
+
+  private configureSpatialAudio(audio: AudioComponent, enabled: boolean): void {
+    if (!audio.spatialAudio) {
+      return
     }
+    audio.spatialAudio.enabled = enabled
+    audio.spatialAudio.positionEffect.enabled = enabled
+    audio.spatialAudio.distanceEffect.enabled = enabled
+    audio.spatialAudio.distanceEffect.minDistance = 35
+    audio.spatialAudio.distanceEffect.maxDistance = 350
   }
 
   private createSfxComponent(
@@ -112,14 +133,14 @@ export class PanPulseAudioController extends BaseScriptComponent {
     dtSec: number = 0,
     isOverdue: boolean = false
   ): boolean {
+    if (urgentWorldPos && this.burnEmitterObj && !isNull(this.burnEmitterObj)) {
+      this.burnEmitterObj.getTransform().setWorldPosition(urgentWorldPos)
+    }
+
     if (!urgentWorldPos || !isLookingAway || secondsRemaining > 5.0 || secondsRemaining <= 0) {
       this.lastTickSecond = -1
       this.overdueTickTimer = 0
       return false
-    }
-
-    if (this.burnEmitterObj && !isNull(this.burnEmitterObj)) {
-      this.burnEmitterObj.getTransform().setWorldPosition(urgentWorldPos)
     }
 
     if (isOverdue) {
@@ -137,9 +158,7 @@ export class PanPulseAudioController extends BaseScriptComponent {
       }
       if (shouldTick && this.burnTickAudio && !isNull(this.burnTickAudio)) {
         this.burnTickAudio.volume = this.tickVolume
-        if (this.burnTickAudio.spatialAudio) {
-          this.burnTickAudio.spatialAudio.enabled = this.enableSpatialAudio
-        }
+        this.configureSpatialAudio(this.burnTickAudio, this.enableSpatialAudio)
         this.burnTickAudio.play(1)
         return true
       }
@@ -151,9 +170,7 @@ export class PanPulseAudioController extends BaseScriptComponent {
       this.lastTickSecond = currentSec
       if (this.burnTickAudio && !isNull(this.burnTickAudio)) {
         this.burnTickAudio.volume = this.tickVolume
-        if (this.burnTickAudio.spatialAudio) {
-          this.burnTickAudio.spatialAudio.enabled = this.enableSpatialAudio
-        }
+        this.configureSpatialAudio(this.burnTickAudio, this.enableSpatialAudio)
         this.burnTickAudio.play(1)
       }
       return true

@@ -410,6 +410,10 @@ export class PanPulseMain extends BaseScriptComponent {
     return this.chevronController.isChevronVisible()
   }
 
+  public getChevronController(): PanPulseChevronController {
+    return this.chevronController
+  }
+
   public getPanAChipOpacity(): number {
     return this.chipsUI.getPanAChipOpacity()
   }

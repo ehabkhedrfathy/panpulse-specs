@@ -9,8 +9,10 @@
  */
 
 import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {InteractionManager} from "InteractionKit.lspkg/Core/InteractionManager/InteractionManager"
+import {InteractorInputType} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import {InteractorEvent} from "InteractionKit.lspkg/Core/Interactor/InteractorEvent"
-import {buildQuadXZMesh, cloneMaterial} from "./PanPulseGeometry"
+import {buildQuadXZMesh, buildRingMesh, cloneMaterial} from "./PanPulseGeometry"
 
 @component
 export class PanPulseAnchorController extends BaseScriptComponent {
@@ -37,9 +39,26 @@ export class PanPulseAnchorController extends BaseScriptComponent {
   private stoveRoot: SceneObject | null = null
   private cameraObj: SceneObject | null = null
   private anchorPlaneObj: SceneObject | null = null
+  private reticleObj: SceneObject | null = null
   private hitTestSession: HitTestSession | null = null
+  private hitTestStarted: boolean = false
+  private lastWorldHitPos: vec3 | null = null
   private anchorCount: number = 0
   private onAnchorMovedCallback: (() => void) | null = null
+
+  onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => {
+      if (this.useWorldQueryOnDevice) {
+        this.tryInitWorldQuery()
+      }
+    })
+    this.createEvent("UpdateEvent").bind(() => {
+      this.updateDeviceReticle()
+    })
+    this.createEvent("OnDestroyEvent").bind(() => {
+      this.stopWorldQuery()
+    })
+  }
 
   public initAnchor(
     stoveRoot: SceneObject,
@@ -73,29 +92,124 @@ export class PanPulseAnchorController extends BaseScriptComponent {
       this.handleSurfacePinch(ev)
     })
 
+    // Surface Placement Reticle for live WorldQueryModule hit testing on SPECS device
+    this.reticleObj = global.scene.createSceneObject("SurfacePlacementReticle")
+    const retVis = this.reticleObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    retVis.mesh = buildRingMesh(5.5, 6.8, 36, 1.0)
+    retVis.clearMaterials()
+    retVis.addMaterial(cloneMaterial(baseUnlitMat, new vec4(0.25, 0.96, 0.78, 0.85)))
+    retVis.setRenderOrder(18)
+    this.reticleObj.enabled = false
+
     if (this.useWorldQueryOnDevice) {
       this.tryInitWorldQuery()
     }
   }
 
   private tryInitWorldQuery(): void {
+    if (this.hitTestSession && this.hitTestStarted) {
+      return
+    }
     try {
       const WorldQueryModule = require("LensStudio:WorldQueryModule")
       if (WorldQueryModule) {
-        const options = HitTestSessionOptions.create()
-        options.filter = true
-        this.hitTestSession = WorldQueryModule.createHitTestSessionWithOptions(options)
+        if (!this.hitTestSession) {
+          const options = HitTestSessionOptions.create()
+          options.filter = true
+          this.hitTestSession = WorldQueryModule.createHitTestSessionWithOptions(options)
+        }
+        if (this.hitTestSession && !this.hitTestStarted) {
+          this.hitTestSession.start()
+          this.hitTestStarted = true
+        }
       }
     } catch (_err) {
       // Expected in Lens Studio Desktop Preview where WorldQueryModule is wearable-only
       this.hitTestSession = null
+      this.hitTestStarted = false
     }
+  }
+
+  private stopWorldQuery(): void {
+    if (this.hitTestSession && this.hitTestStarted) {
+      try {
+        this.hitTestSession.stop()
+      } catch (_err) {
+        // Ignore teardown errors
+      }
+      this.hitTestStarted = false
+    }
+  }
+
+  private getActiveHandOrGazeRay(): {origin: vec3; dir: vec3} | null {
+    try {
+      const handInteractors = InteractionManager.getInstance().getInteractorsByType(
+        InteractorInputType.BothHands
+      )
+      for (const interactor of handInteractors) {
+        if (interactor && interactor.enabled && interactor.isActive() && interactor.startPoint && interactor.direction) {
+          return {
+            origin: interactor.startPoint,
+            dir: interactor.direction.normalize(),
+          }
+        }
+      }
+    } catch (_err) {
+      // Fall back to camera gaze ray if InteractionManager is unavailable
+    }
+
+    if (this.cameraObj && !isNull(this.cameraObj)) {
+      const camT = this.cameraObj.getTransform()
+      return {
+        origin: camT.getWorldPosition(),
+        dir: camT.back.normalize(),
+      }
+    }
+    return null
+  }
+
+  private updateDeviceReticle(): void {
+    if (!this.hitTestSession || !this.hitTestStarted) {
+      if (this.reticleObj && !isNull(this.reticleObj)) {
+        this.reticleObj.enabled = false
+      }
+      return
+    }
+    const ray = this.getActiveHandOrGazeRay()
+    if (!ray) {
+      return
+    }
+    const end = ray.origin.add(ray.dir.uniformScale(300))
+    this.hitTestSession.hitTest(ray.origin, end, (result) => {
+      if (result && result.position) {
+        const isHoriz = 1 - Math.abs(result.normal.normalize().dot(vec3.up())) < 0.15
+        if (isHoriz) {
+          this.lastWorldHitPos = result.position
+          if (this.reticleObj && !isNull(this.reticleObj)) {
+            this.reticleObj.getTransform().setWorldPosition(result.position)
+            this.reticleObj.enabled = true
+          }
+          return
+        }
+      }
+      this.lastWorldHitPos = null
+      if (this.reticleObj && !isNull(this.reticleObj)) {
+        this.reticleObj.enabled = false
+      }
+    })
   }
 
   private handleSurfacePinch(ev: InteractorEvent): void {
     if (!this.stoveRoot || isNull(this.stoveRoot)) {
       return
     }
+
+    // On real SPECS device, prefer live WorldQueryModule horizontal hit if available
+    if (this.hitTestSession && this.hitTestStarted && this.lastWorldHitPos) {
+      this.anchorToPosition(this.lastWorldHitPos)
+      return
+    }
+
     const hitPos = ev.interactor && ev.interactor.targetHitPosition
       ? ev.interactor.targetHitPosition
       : null
@@ -105,19 +219,20 @@ export class PanPulseAnchorController extends BaseScriptComponent {
       return
     }
 
-    // Fallback: try WorldQueryModule if available on device
-    if (this.hitTestSession && this.cameraObj) {
-      const camT = this.cameraObj.getTransform()
-      const origin = camT.getWorldPosition()
-      const end = origin.add(camT.back.uniformScale(300))
-      this.hitTestSession.hitTest(origin, end, (result) => {
-        if (result && result.position) {
-          const isHoriz = 1 - Math.abs(result.normal.normalize().dot(vec3.up())) < 0.15
-          if (isHoriz) {
-            this.anchorToPosition(result.position)
+    // Fallback: direct WorldQueryModule hitTest if available on device
+    if (this.hitTestSession && this.hitTestStarted) {
+      const ray = this.getActiveHandOrGazeRay()
+      if (ray) {
+        const end = ray.origin.add(ray.dir.uniformScale(300))
+        this.hitTestSession.hitTest(ray.origin, end, (result) => {
+          if (result && result.position) {
+            const isHoriz = 1 - Math.abs(result.normal.normalize().dot(vec3.up())) < 0.15
+            if (isHoriz) {
+              this.anchorToPosition(result.position)
+            }
           }
-        }
-      })
+        })
+      }
     }
   }
 
