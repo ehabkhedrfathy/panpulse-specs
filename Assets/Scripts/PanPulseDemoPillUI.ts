@@ -57,6 +57,7 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
   private nextStepIcon: Texture | null = null
   private replayIcon: Texture | null = null
   private playIcon: Texture | null = null
+  private pauseIcon: Texture | null = null
   private initialized: boolean = false
 
   onAwake(): void {
@@ -78,6 +79,7 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
     const nextIcon = requireAsset("../Icons/arrow_forward.png") as Texture
     const recenterIcon = requireAsset("../Icons/my_location.png") as Texture
     this.playIcon = requireAsset("../Icons/play_arrow.png") as Texture
+    this.pauseIcon = requireAsset("../Icons/pause.png") as Texture
     this.replayIcon = requireAsset("../Icons/replay.png") as Texture
     this.nextStepIcon = nextIcon
 
@@ -122,33 +124,35 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
 
     const headerObj = createChildSceneObjectWithParentLayer("DemoPillHeader", headerRowObj)
     const headerItem = headerObj.createComponent(FlexItem.getTypeName()) as FlexItem
-    headerItem.overrideWidth = 13.8
+    headerItem.overrideWidth = 14.3
     headerItem.overrideHeight = 1.8
     headerItem.flexShrink = 0
     this.stepHeaderContent = addContentToElement(headerObj, {
       text: "1. Preheat & Oil Shimmer",
-      textSize: 32,
+      textSize: 34,
       textAlignment: TextAlignment.Left,
-      sizeOverride: new vec2(13.8, 1.8),
+      sizeOverride: new vec2(14.3, 1.8),
     })
     this.stepHeaderContent.useTextColorOverride = true
     this.stepHeaderContent.textColorOverride = new vec4(0.75, 0.92, 1.0, 1.0)
 
     const pauseBtnObj = createChildSceneObjectWithParentLayer("PauseResumeButton", headerRowObj)
     const pauseItem = pauseBtnObj.createComponent(FlexItem.getTypeName()) as FlexItem
-    pauseItem.overrideWidth = 5.8
+    pauseItem.overrideWidth = 5.4
     pauseItem.overrideHeight = 1.9
     pauseItem.flexShrink = 0
     const pauseBtn = pauseBtnObj.createComponent(Button.getTypeName()) as Button
     pauseBtn.setVariant({theme: "System3", shape: "Capsule", style: "Secondary"})
-    pauseBtn.size = new vec3(5.8, 1.9, 0.25)
+    pauseBtn.size = new vec3(5.4, 1.9, 0.25)
     pauseBtn.initialize()
     this.pauseContent = addContentToElement(pauseBtnObj, {
-      text: "⏸ Pause",
-      textSize: 30,
+      text: "Pause",
+      leadingIcon: this.pauseIcon,
+      textSize: 33,
       textAlignment: TextAlignment.Center,
-      sizeOverride: new vec2(5.4, 1.7),
+      sizeOverride: new vec2(5.0, 1.7),
     })
+    this.pauseContent.leadingIconSize = 1.25
     this.pauseContent.useTextColorOverride = true
     this.pauseContent.textColorOverride = new vec4(0.96, 0.98, 1.0, 1.0)
     pauseBtn.onTriggerUp.add(() => {
@@ -246,9 +250,10 @@ export class PanPulseDemoPillUI extends BaseScriptComponent {
 
   public setPaused(paused: boolean): void {
     if (this.pauseContent && !isNull(this.pauseContent)) {
-      this.pauseContent.text = paused ? "Resume" : "⏸ Pause"
-      if (paused && this.playIcon) {
-        this.pauseContent.leadingIcon = this.playIcon
+      this.pauseContent.text = paused ? "Resume" : "Pause"
+      const icon = paused ? this.playIcon : this.pauseIcon
+      if (icon) {
+        this.pauseContent.leadingIcon = icon
         this.pauseContent.leadingIconSize = 1.25
       } else {
         this.pauseContent.leadingIcon = null

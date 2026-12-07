@@ -43,7 +43,7 @@ PanPulseRoot (Assets/Scene.scene)
 Open `panpulse-specs.esproj` in **Lens Studio 5.25.1+** with **Preview** set to **SPECS 27 (`Interactive`)**.
 - **Move / Look:** `WASD` + `Q`/`E` to move/lean in, right-drag (or `Shift` + drag) to look around, click to air-pinch.
 - **Recommended 3-Minute Demo Flow:**
-  1. **Step 1 — Preheat & Oil Shimmer (`45s`):** Observe the `95×60 cm` stovetop framed cleanly inside the `~32° × 37°` SPECS waveguide (`StovetopRoot` at `(0, -26, -95)`), with the compact front-left Demo Pill (`-13.5, 2.2, 13`) clear of Pan B.
+  1. **Step 1 — Preheat & Oil Shimmer (`45s`):** Observe the `95×60 cm` stovetop framed cleanly inside the `~32° × 37°` SPECS waveguide (`StovetopRoot` at `(0, -26, -95)`), with the compact lower-left Demo Pill (`-13.2, -7.2, 14.5`) clear of Pan A and Pan B.
   2. **Accelerate & Sync (`1x / 8x Speed` + `Jump to Flip`):** Toggle `8x Speed`, tap `Jump to Flip` to enter the `< 10s` pre-flip sear window, or tap `Pan B` early to confirm garlic drop (`SIZZLE ✓`).
   3. **Look-Away Urgency (`< 10s` & `180°`):** Turn view away (`> 14°` or `180°`) from Pan A to trigger the color-coded **Peripheral Directional Chevron** (`PAN A · Xs`) and spatialized 1 Hz burn ticks.
   4. **Gaze-Dwell (`1.5s`) / Flip Confirmation:** Look back at Pan A for `1.5s` (clockwise `0° → 360°` radial fill) or air-pinch `PanAConfirmTarget` to clear the **3D Flip-Arc Arrow** and baste (`Butter` → `Garlic` → `Thyme` counter prep circles tap-to-check `✓`).
@@ -59,7 +59,7 @@ Open `panpulse-specs.esproj` in **Lens Studio 5.25.1+** with **Preview** set to 
 | **Scene Init & SPECS 27 Framing** | **Logic Proven** | `DC1` + `CapturePanelScreenshotTool` (`SPECS 27`), zero console errors |
 | **Real-Scale Layout & Anchoring** | **Logic Proven** | `DC2` (`26 cm` Pan A, `20 cm` Pan B, `28×20 cm` Zone C, `12 cm` prep spacing, IK `RecenterStove`) |
 | **5-Stop Thermal Shader & Flow Ribbons** | **Logic Proven** | `DC3` + `ThermalPan.graphShader` + `FlowRibbon.graphShader` |
-| **4-Step Choreography, Flip Gate & Multi-Zone SIK** | **Logic Proven** | `DC4`, `DC7`, `DC8` (Pause/Resume, `1x` unconfirmed-flip hold, Pan B/Prep/Zone C taps, `Cook Again ↺`) |
+| **4-Step Choreography, Flip Gate & Multi-Zone SIK** | **Logic Proven** | `DC4`, `DC7`, `DC8` (Pause/Resume, `1x` unconfirmed-flip hold, `1.5s` gaze-dwell confirm, Pan B/Prep/Zone C taps, `Cook Again ↺`) |
 | **Peripheral Chevron (`180°`) & `SpatialAudio`** | **Logic Proven** | `DC5` (`positionEffect`, `distanceEffect`, `180°` horizontal pinning) |
 | **Proximity Decluttering (`< 0.55m`)** | **Logic Proven** | `DC6` (lean-in opacity `< 0.35`, step-back `> 0.8`) |
 | **Physical Kitchen Comfort & Steam/Oil Tracking** | **Feel Unproven** | Requires physical SPECS hardware over a live stove |
