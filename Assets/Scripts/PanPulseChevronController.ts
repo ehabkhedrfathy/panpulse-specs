@@ -45,7 +45,7 @@ export class PanPulseChevronController extends BaseScriptComponent {
 
     const rmv = this.chevronObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     rmv.mesh = buildChevronMesh(2.8)
-    this.chevronMat = cloneMaterial(baseUnlitMat, new vec4(1.0, 0.3, 0.14, 0.95), 500)
+    this.chevronMat = cloneMaterial(baseUnlitMat, new vec4(1.0, 0.3, 0.14, 0.95))
     this.chevronMat.mainPass.depthTest = false
     rmv.clearMaterials()
     rmv.addMaterial(this.chevronMat)

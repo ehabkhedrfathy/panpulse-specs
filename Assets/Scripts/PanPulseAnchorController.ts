@@ -60,7 +60,8 @@ export class PanPulseAnchorController extends BaseScriptComponent {
     rmv.mesh = buildQuadXZMesh(220, 180)
     rmv.clearMaterials()
     // Nearly invisible subtle grid reference plane so it never clutters additive view
-    rmv.addMaterial(cloneMaterial(baseUnlitMat, new vec4(0.15, 0.55, 0.85, 0.04), 1))
+    rmv.addMaterial(cloneMaterial(baseUnlitMat, new vec4(0.15, 0.55, 0.85, 0.04)))
+    rmv.setRenderOrder(1)
 
     const collider = this.anchorPlaneObj.createComponent("Physics.ColliderComponent") as ColliderComponent
     const box = Shape.createBoxShape()

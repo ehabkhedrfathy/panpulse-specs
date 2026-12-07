@@ -215,9 +215,8 @@ export class PanPulseMain extends BaseScriptComponent {
     if (hitPanA) {
       this.gazeTimerSec += dt
       const frac = Math.min(1, this.gazeTimerSec / Math.max(0.2, this.gazeDwellSeconds))
-      this.handles.gazeFillMat.mainPass.baseColor = new vec4(0.25, 0.96, 0.72, 0.25 + 0.7 * frac)
-      const s = 0.85 + 0.15 * frac
-      this.handles.gazeFillObj.getTransform().setLocalScale(new vec3(s, 1, s))
+      this.handles.gazeFillMat.mainPass.uFlowColor = new vec4(0.25, 0.96, 0.72, 0.28 + 0.68 * frac)
+      this.handles.gazeFillMat.mainPass.uFlowParams = new vec4(0.0, frac, 1.0, 1.0)
 
       if (!this.gazeWasLocked && frac > 0.2) {
         this.gazeWasLocked = true
@@ -235,7 +234,9 @@ export class PanPulseMain extends BaseScriptComponent {
       if (this.gazeTimerSec <= 0.01) {
         this.gazeWasLocked = false
       }
-      this.handles.gazeFillMat.mainPass.baseColor = new vec4(0.3, 0.95, 0.72, 0.0)
+      const frac = Math.min(1, this.gazeTimerSec / Math.max(0.2, this.gazeDwellSeconds))
+      this.handles.gazeFillMat.mainPass.uFlowColor = new vec4(0.25, 0.96, 0.72, frac > 0.01 ? 0.5 : 0.0)
+      this.handles.gazeFillMat.mainPass.uFlowParams = new vec4(0.0, frac, 1.0, 1.0)
     }
   }
 
@@ -274,10 +275,20 @@ export class PanPulseMain extends BaseScriptComponent {
     }
 
     const pulse = 0.5 + 0.5 * Math.sin(this.animTime * 4.0)
-    const syncAlpha = snap.showSyncRibbon ? 0.25 + snap.syncRibbonHighlight * (0.4 + 0.25 * pulse) : 0.1
-    this.handles.syncRibbonMat.mainPass.baseColor = new vec4(0.32, 0.82, 1.0, syncAlpha)
+    const syncAlpha = snap.showSyncRibbon ? 0.35 + snap.syncRibbonHighlight * (0.45 + 0.2 * pulse) : 0.1
+    this.handles.syncRibbonMat.mainPass.uFlowColor = new vec4(0.32, 0.85, 1.0, syncAlpha)
+    this.handles.syncRibbonMat.mainPass.uFlowParams = new vec4(
+      1.2 + snap.syncRibbonHighlight * 0.8,
+      1.0,
+      0.0,
+      snap.syncRibbonHighlight
+    )
 
     this.handles.transferArcObj.enabled = snap.showTransferArc
+    if (snap.showTransferArc) {
+      this.handles.transferArcMat.mainPass.uFlowColor = new vec4(0.18, 0.95, 0.84, 0.85 + 0.15 * pulse)
+      this.handles.transferArcMat.mainPass.uFlowParams = new vec4(2.1, 1.0, 0.0, 0.9)
+    }
     this.handles.zoneCBoardMat.mainPass.baseColor = new vec4(
       0.18,
       0.88,
