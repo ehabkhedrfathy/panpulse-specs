@@ -21,13 +21,13 @@ export class PanPulseAnchorController extends BaseScriptComponent {
   @ui.group_start("Settings")
   @input
   @hint("Default forward distance in cm when recentering the stovetop")
-  @widget(new SliderWidget(55, 120, 1))
-  recenterDistanceCm: number = 84.0
+  @widget(new SliderWidget(55, 130, 1))
+  recenterDistanceCm: number = 95.0
 
   @input
-  @hint("Default vertical drop below eye level in cm (~34cm gives comfortable downward view)")
-  @widget(new SliderWidget(-85, -20, 1))
-  recenterDropCm: number = -34.0
+  @hint("Default vertical drop below eye level in cm (~26cm gives comfortable SPECS 27 view)")
+  @widget(new SliderWidget(-85, -15, 1))
+  recenterDropCm: number = -26.0
 
   @input
   @hint("Enable WorldQueryModule real-surface hit testing when running on Spectacles device")
@@ -54,7 +54,7 @@ export class PanPulseAnchorController extends BaseScriptComponent {
     // Create a broad horizontal anchor hit-plane at counter height so users can
     // pinch/tap a horizontal surface in Interactive Preview and LEAF to reposition.
     this.anchorPlaneObj = global.scene.createSceneObject("HorizontalSurfaceAnchorPlane")
-    this.anchorPlaneObj.getTransform().setWorldPosition(new vec3(0, -34.5, -84))
+    this.anchorPlaneObj.getTransform().setWorldPosition(new vec3(0, -26.5, -95))
 
     const rmv = this.anchorPlaneObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     rmv.mesh = buildQuadXZMesh(220, 180)

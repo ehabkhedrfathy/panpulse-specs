@@ -17,7 +17,7 @@ import {ElementContent, TextAlignment} from "UIKit.lspkg/Scripts/Components/Cont
 import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
 import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
-import {RoundedRectangle} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
+import {RoundedRectBlendMode, RoundedRectangle} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
 import {CookingSnapshot} from "./PanPulseTypes"
 
 interface ChipHandle {
@@ -73,57 +73,57 @@ export class PanPulseChipsUI extends BaseScriptComponent {
     this.panAChip = this.createChip(
       "PanARimChip",
       anchors.panAChipRoot,
-      new vec2(11.8, 2.8),
+      new vec2(13.6, 3.2),
       "HEAT 0:45",
-      34,
+      42,
       new vec4(1.0, 0.58, 0.18, 0.85)
     )
     this.panBChip = this.createChip(
       "PanBRimChip",
       anchors.panBChipRoot,
-      new vec2(11.0, 2.6),
+      new vec2(12.6, 3.0),
       "WARM PAN",
-      28,
+      38,
       new vec4(0.95, 0.76, 0.24, 0.8)
     )
     this.syncChip = this.createChip(
       "SyncCueChip",
       anchors.syncChipRoot,
-      new vec2(13.8, 2.4),
+      new vec2(15.8, 2.9),
       "Sync Ready",
-      26,
+      36,
       new vec4(0.32, 0.82, 1.0, 0.85)
     )
     this.zoneCChip = this.createChip(
       "ZoneCChip",
       anchors.zoneCChipRoot,
-      new vec2(16.5, 3.0),
+      new vec2(18.0, 3.2),
       "REST BOARD · 28×20cm",
-      26,
+      30,
       new vec4(0.18, 0.88, 0.78, 0.85)
     )
     this.prepButterChip = this.createChip(
       "PrepButterLabel",
       anchors.prepButterLabelRoot,
-      new vec2(8.0, 2.2),
+      new vec2(9.2, 2.4),
       "Butter",
-      24,
+      26,
       new vec4(0.96, 0.82, 0.34, 0.7)
     )
     this.prepGarlicChip = this.createChip(
       "PrepGarlicLabel",
       anchors.prepGarlicLabelRoot,
-      new vec2(8.0, 2.2),
+      new vec2(9.2, 2.4),
       "Garlic",
-      24,
+      26,
       new vec4(0.96, 0.82, 0.34, 0.7)
     )
     this.prepThymeChip = this.createChip(
       "PrepThymeLabel",
       anchors.prepThymeLabelRoot,
-      new vec2(8.0, 2.2),
+      new vec2(9.2, 2.4),
       "Thyme",
-      24,
+      26,
       new vec4(0.35, 0.92, 0.65, 0.7)
     )
   }
@@ -146,15 +146,18 @@ export class PanPulseChipsUI extends BaseScriptComponent {
     rect.border = true
     rect.borderSize = 0.1
     rect.borderColor = borderCol
+    rect.blendMode = RoundedRectBlendMode.Normal
+    rect.cullWhenTransparent = true
+    rect.cullIncludesOpacity = true
     rect.initialize()
 
     const fgObj = createChildSceneObjectWithParentLayer(`${name}Label`, host)
-    fgObj.getTransform().setLocalPosition(new vec3(0, 0, 0.12))
+    fgObj.getTransform().setLocalPosition(new vec3(0, 0, 0.2))
     const content = addContentToElement(fgObj, {
       text: initialText,
       textSize,
       textAlignment: TextAlignment.Center,
-      sizeOverride: new vec2(size.x - 0.8, size.y - 0.4),
+      sizeOverride: new vec2(size.x - 0.6, size.y - 0.3),
     })
     content.useTextColorOverride = true
     content.textColorOverride = this.chipTextColor
@@ -195,7 +198,7 @@ export class PanPulseChipsUI extends BaseScriptComponent {
 
     if (this.syncChip) {
       this.syncChip.content.text = snap.syncCueText
-      const show = snap.showSyncRibbon && snap.syncCueText.length > 0
+      const show = snap.showSyncRibbon && snap.stepId !== "PREHEAT" && snap.syncCueText.length > 0
       this.syncChip.root.enabled = show
       if (show) {
         this.faceCamera(this.syncChip.root, cameraPos)
@@ -204,6 +207,10 @@ export class PanPulseChipsUI extends BaseScriptComponent {
 
     if (this.zoneCChip) {
       this.zoneCChip.content.text = snap.zoneCChipText
+      const zoneCOpacity = snap.stepId === "REST_ZONE_C" || snap.stepId === "COMPLETE" ? 1.0 : 0.25
+      this.zoneCChip.opacity = zoneCOpacity
+      this.zoneCChip.backing.opacity = zoneCOpacity
+      this.zoneCChip.content.opacity = zoneCOpacity
       this.faceCamera(this.zoneCChip.root, cameraPos)
     }
 

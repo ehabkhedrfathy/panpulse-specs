@@ -142,9 +142,9 @@ export function buildStovetopScene(
   zoneCInner.addMaterial(cloneMaterial(unlitBaseMat, new vec4(0.12, 0.52, 0.48, 0.18), 6))
 
   // 5. 1:1 Prep-Board Placement Circles (9cm dia, 12cm spaced along front-right edge)
-  const prepButterMat = createPrepCircle("PrepCircleButter", root, new vec3(20, 0.2, 15), unlitBaseMat)
-  const prepGarlicMat = createPrepCircle("PrepCircleGarlic", root, new vec3(32, 0.2, 15), unlitBaseMat)
-  const prepThymeMat = createPrepCircle("PrepCircleThyme", root, new vec3(44, 0.2, 15), unlitBaseMat)
+  const prepButterMat = createPrepCircle("PrepCircleButter", root, new vec3(12, 0.2, 13), unlitBaseMat)
+  const prepGarlicMat = createPrepCircle("PrepCircleGarlic", root, new vec3(24, 0.2, 13), unlitBaseMat)
+  const prepThymeMat = createPrepCircle("PrepCircleThyme", root, new vec3(36, 0.2, 13), unlitBaseMat)
 
   // 6. Spatial Sync Ribbon (hovering 2-4cm above stovetop linking Pan A <-> Pan B)
   const syncRibbonObj = createChild("SpatialSyncRibbon", root, vec3.zero())
@@ -184,20 +184,21 @@ export function buildStovetopScene(
   flipVis.addMaterial(flipArrowMat)
   flipArrowObj.enabled = false
 
-  // 9. Position UIKit Demo Pill at front-left corner of counter (-25, 5.5, 11) tilted toward user
+  // 9. Position UIKit Demo Pill at front-left corner of counter (-13.5, 2.2, 13) angled toward viewer
+  // so 100% of header + buttons + leading icons stay inside SPECS 27 left waveguide with zero overlap on Pan B
   const pillObj = demoPillUI.getSceneObject()
   pillObj.setParent(root)
-  pillObj.getTransform().setLocalPosition(new vec3(-25, 5.5, 11))
-  pillObj.getTransform().setLocalRotation(quat.fromEulerAngles(-0.35, 0.22, 0))
+  pillObj.getTransform().setLocalPosition(new vec3(-13.5, 2.2, 13))
+  pillObj.getTransform().setLocalRotation(quat.fromEulerAngles(-0.28, 0.26, 0))
 
   // 10. Create chip host SceneObjects & initialize UIKit chips
   const panAChipRoot = createChild("PanAChipAnchor", panARoot, new vec3(0, 3.8, -13.5))
   const panBChipRoot = createChild("PanBChipAnchor", panBRoot, new vec3(0, 4.4, -10.5))
   const syncChipRoot = createChild("SyncChipAnchor", root, new vec3(-10, 7.0, -16.5))
   const zoneCChipRoot = createChild("ZoneCChipAnchor", zoneCRoot, new vec3(0, 3.8, -10.5))
-  const prepButterLabelRoot = createChild("PrepButterChipAnchor", root, new vec3(20, 2.2, 20.5))
-  const prepGarlicLabelRoot = createChild("PrepGarlicChipAnchor", root, new vec3(32, 2.2, 20.5))
-  const prepThymeLabelRoot = createChild("PrepThymeChipAnchor", root, new vec3(44, 2.2, 20.5))
+  const prepButterLabelRoot = createChild("PrepButterChipAnchor", root, new vec3(12, 2.2, 18.5))
+  const prepGarlicLabelRoot = createChild("PrepGarlicChipAnchor", root, new vec3(24, 2.2, 18.5))
+  const prepThymeLabelRoot = createChild("PrepThymeChipAnchor", root, new vec3(36, 2.2, 18.5))
 
   chipsUI.buildChips({
     panAChipRoot,
