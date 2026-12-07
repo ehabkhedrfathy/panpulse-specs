@@ -34,3 +34,10 @@ ls-live-instance.json.tmp
 *.key
 *.mp4
 *.mov
+
+# Added by Lens Studio (LEAF plugin)
+leaf_plugin_settings.json
+.virtual-scene.json
+.virtual-scene.runtime.json
+Packages/AiPreviewAgentInspect.lspkg
+Packages/AiPreviewAgentInspect.lspkg.meta
