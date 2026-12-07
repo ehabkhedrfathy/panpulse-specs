@@ -47,8 +47,8 @@ metaInfo:
     build: 0
   documentId: ff32860e-6cfe-4f85-9216-b3f7175d6913
   originalDocumentId: 4492aa5f-47e4-4abe-9643-7d6f708b0869
-  packageId: ""
-  packageVersion: ""
+  packageId: com.example.untitled
+  packageVersion: 0.0.1
   spkPrivilegeLevel: Generic
   gluboEnabled: false
 targetPlatform: Spectacles

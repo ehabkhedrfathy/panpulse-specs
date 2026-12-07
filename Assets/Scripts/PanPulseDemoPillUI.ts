@@ -1,0 +1,195 @@
+/**
+ * PanPulseDemoPillUI — Compact Peripheral Demo Pill (UIKit 4.0, ~24 x 8.5 cm).
+ *
+ * Anchored at the front-left corner of the counter so it never occludes Pan A or Pan B.
+ * Passive view: renders step/speed state via setters and emits Event<void> user intents:
+ * - onToggleSpeed (1x / 8x Speed)
+ * - onJumpToFlip (Jump to Flip)
+ * - onNextStep (Next Step)
+ * - onRecenterStove (Recenter Stove)
+ */
+
+import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
+import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
+import {ElementContent, TextAlignment} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
+import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
+import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
+import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
+import {FlexAlign, FlexDirection, FlexJustify} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
+import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
+import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+import {RoundedRectangle} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
+
+@component
+export class PanPulseDemoPillUI extends BaseScriptComponent {
+  @ui.label('<span style="color: #60A5FA;">PanPulseDemoPillUI – Compact peripheral control bar</span>')
+  @ui.separator
+
+  @ui.label('<span style="color: #60A5FA;">Settings</span>')
+  @ui.group_start("Settings")
+  @input("vec4", "{0.06, 0.08, 0.12, 0.88}")
+  @widget(new ColorWidget())
+  @hint("Dark translucent backing color for additive display readability")
+  backingColor: vec4
+
+  @input("vec4", "{0.22, 0.72, 0.96, 0.75}")
+  @widget(new ColorWidget())
+  @hint("Accent border color around the compact demo pill")
+  borderColor: vec4
+  @ui.group_end
+
+  private toggleSpeedEvent = new Event<void>()
+  private jumpToFlipEvent = new Event<void>()
+  private nextStepEvent = new Event<void>()
+  private recenterStoveEvent = new Event<void>()
+
+  public readonly onToggleSpeed: PublicApi<void> = this.toggleSpeedEvent.publicApi()
+  public readonly onJumpToFlip: PublicApi<void> = this.jumpToFlipEvent.publicApi()
+  public readonly onNextStep: PublicApi<void> = this.nextStepEvent.publicApi()
+  public readonly onRecenterStove: PublicApi<void> = this.recenterStoveEvent.publicApi()
+
+  private speedContent: ElementContent | null = null
+  private stepHeaderContent: ElementContent | null = null
+  private initialized: boolean = false
+
+  onAwake(): void {
+    this.buildUI()
+  }
+
+  private buildUI(): void {
+    if (this.initialized) {
+      return
+    }
+    this.initialized = true
+
+    const root = this.getSceneObject()
+    const panelSize = new vec2(25, 9.2)
+    new CanvasController(root).ensure(panelSize)
+
+    // Layer 0: Dark translucent rounded pill backing
+    const bgObj = createChildSceneObjectWithParentLayer("DemoPillBacking", root)
+    const bgRect = bgObj.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
+    bgRect.size = panelSize
+    bgRect.cornerRadius = 1.4
+    bgRect.backgroundColor = this.backingColor
+    bgRect.border = true
+    bgRect.borderSize = 0.12
+    bgRect.borderColor = this.borderColor
+    bgRect.initialize()
+
+    // Layer 1 (+Z): Flex column containing step header + 2 rows of large targetable buttons
+    const fgObj = createChildSceneObjectWithParentLayer("DemoPillForeground", root)
+    fgObj.getTransform().setLocalPosition(new vec3(0, 0, 0.14))
+
+    const col = fgObj.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    col.direction = FlexDirection.Column
+    col.width = 23.6
+    col.height = 8.2
+    col.justifyContent = FlexJustify.SpaceBetween
+    col.alignItems = FlexAlign.Stretch
+    col.rowGap = 0.4
+
+    // Header row showing current step title
+    const headerObj = createChildSceneObjectWithParentLayer("DemoPillHeader", fgObj)
+    const headerItem = headerObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    headerItem.overrideHeight = 1.5
+    headerItem.flexShrink = 0
+    this.stepHeaderContent = addContentToElement(headerObj, {
+      text: "1. Preheat & Oil Shimmer",
+      textSize: 28,
+      textAlignment: TextAlignment.Center,
+      sizeOverride: new vec2(23.2, 1.5),
+    })
+    this.stepHeaderContent.useTextColorOverride = true
+    this.stepHeaderContent.textColorOverride = new vec4(0.75, 0.92, 1.0, 1.0)
+
+    // Row 1: 1x / 8x Speed + Jump to Flip
+    const row1 = this.createButtonRow("DemoRowTop", fgObj)
+    const speedBtn = this.createPillButton("SpeedToggleButton", row1, "1x Speed", () => {
+      this.toggleSpeedEvent.invoke()
+    })
+    this.speedContent = speedBtn.content
+    this.createPillButton("JumpToFlipButton", row1, "Jump to Flip", () => {
+      this.jumpToFlipEvent.invoke()
+    })
+
+    // Row 2: Next Step + Recenter Stove
+    const row2 = this.createButtonRow("DemoRowBottom", fgObj)
+    this.createPillButton("NextStepButton", row2, "Next Step", () => {
+      this.nextStepEvent.invoke()
+    })
+    this.createPillButton("RecenterStoveButton", row2, "Recenter Stove", () => {
+      this.recenterStoveEvent.invoke()
+    })
+
+    row1.getComponent(FlexLayout.getTypeName()).refreshChildren()
+    row2.getComponent(FlexLayout.getTypeName()).refreshChildren()
+    col.refreshChildren()
+  }
+
+  private createButtonRow(name: string, parent: SceneObject): SceneObject {
+    const rowObj = createChildSceneObjectWithParentLayer(name, parent)
+    const rowItem = rowObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    rowItem.overrideHeight = 3.0
+    rowItem.flexShrink = 0
+
+    const row = rowObj.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    row.direction = FlexDirection.Row
+    row.width = 23.6
+    row.height = 3.0
+    row.justifyContent = FlexJustify.SpaceBetween
+    row.alignItems = FlexAlign.Center
+    row.columnGap = 0.6
+    return rowObj
+  }
+
+  private createPillButton(
+    name: string,
+    parent: SceneObject,
+    label: string,
+    onTap: () => void
+  ): {button: Button; content: ElementContent} {
+    const btnObj = createChildSceneObjectWithParentLayer(name, parent)
+    const item = btnObj.createComponent(FlexItem.getTypeName()) as FlexItem
+    item.overrideWidth = 11.4
+    item.overrideHeight = 3.0
+    item.flexShrink = 0
+
+    const button = btnObj.createComponent(Button.getTypeName()) as Button
+    button.setVariant({theme: "System3", shape: "Capsule", style: "Secondary"})
+    button.size = new vec3(11.4, 3.0, 1.0)
+    button.initialize()
+
+    const content = addContentToElement(btnObj, {
+      text: label,
+      textSize: 28,
+      textAlignment: TextAlignment.Center,
+      sizeOverride: new vec2(10.8, 2.6),
+    })
+    content.useTextColorOverride = true
+    content.textColorOverride = new vec4(0.96, 0.98, 1.0, 1.0)
+
+    button.onTriggerUp.add(onTap)
+    return {button, content}
+  }
+
+  public setSpeedMultiplier(multiplier: number): void {
+    if (this.speedContent && !isNull(this.speedContent)) {
+      this.speedContent.text = multiplier >= 4 ? "8x Speed (ON)" : "1x Speed"
+    }
+  }
+
+  public setStepLabel(title: string): void {
+    if (this.stepHeaderContent && !isNull(this.stepHeaderContent)) {
+      this.stepHeaderContent.text = title
+    }
+  }
+
+  public getSpeedLabelText(): string {
+    return this.speedContent ? this.speedContent.text : ""
+  }
+
+  public getStepHeaderText(): string {
+    return this.stepHeaderContent ? this.stepHeaderContent.text : ""
+  }
+}

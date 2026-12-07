@@ -1,0 +1,55 @@
+- !<AssetImportMetadata/d6721386-c0e7-46bf-b325-78e0850eaeaa>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 8c2092ea-4f97-441a-b46f-5e0a077e16b2
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 8c2092ea-4f97-441a-b46f-5e0a077e16b2
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 25f48ac9-414a-49aa-b624-a110bba73a65
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/25f48ac9-414a-49aa-b624-a110bba73a65>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 2c880f87-1d12-48d2-9545-f8b07752cd5b
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    backingColor: false
+    borderColor: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - backingColor: !<Vec4> {x: 0.060000, y: 0.080000, z: 0.120000, w: 0.880000}
+      borderColor: !<Vec4> {x: 0.220000, y: 0.720000, z: 0.960000, w: 0.750000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">PanPulseDemoPillUI – Compact peripheral control bar</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">Settings</span>"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input vec4 backingColor = "{0.06, 0.08, 0.12, 0.88}" {"hint":"Dark translucent backing color for additive display readability", "widget":"color"}'
+    - '// @input vec4 borderColor = "{0.22, 0.72, 0.96, 0.75}" {"hint":"Accent border color around the compact demo pill", "widget":"color"}'
+    - '// @ui {"widget":"group_end"}'
